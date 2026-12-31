@@ -1,0 +1,40 @@
+export type ModuleItem = { id: string; name: string; description: string; icon: string; group: string };
+
+export const modules: ModuleItem[] = [
+  { id: "dashboard", name: "Dashboard & Overview", description: "Business performance at a glance", icon: "LayoutDashboard", group: "Workspace" },
+  { id: "company", name: "Company Management", description: "Companies, branches and locations", icon: "Building2", group: "Organization" },
+  { id: "masters", name: "Master Management", description: "Shared masters, codes and configurations", icon: "Database", group: "Organization" },
+  { id: "crm", name: "CRM & Leads", description: "Leads, opportunities and customer relationships", icon: "Users", group: "Business" },
+  { id: "sales", name: "Sales Management", description: "Quotations, orders, invoices and returns", icon: "ShoppingCart", group: "Business" },
+  { id: "purchase", name: "Purchase Management", description: "Indent, RFQ, purchase orders and bills", icon: "ShoppingBag", group: "Business" },
+  { id: "inventory", name: "Inventory Management", description: "Items, stock ledger and transfers", icon: "Boxes", group: "Operations" },
+  { id: "warehouse", name: "Warehouse Management", description: "Warehouses, bins and stock movement", icon: "Warehouse", group: "Operations" },
+  { id: "manufacturing", name: "Manufacturing & Production", description: "BOM, work orders and production planning", icon: "Factory", group: "Operations" },
+  { id: "finance", name: "Accounting & Finance", description: "Ledgers, journals, payments and reconciliation", icon: "Wallet", group: "Finance" },
+  { id: "gst", name: "GST & Taxation", description: "Tax configuration, returns and compliance", icon: "ReceiptText", group: "Finance" },
+  { id: "hr", name: "HR & Payroll", description: "People, attendance, leave and payroll", icon: "BriefcaseBusiness", group: "People" },
+  { id: "logistics", name: "Logistics & Transportation", description: "Fleet, dispatch and delivery tracking", icon: "Truck", group: "Operations" },
+  { id: "export-import", name: "Export & Import", description: "Cross-border trade and documentation", icon: "Globe2", group: "Business" },
+  { id: "projects", name: "Project Management", description: "Projects, tasks, budgets and timesheets", icon: "FolderKanban", group: "Productivity" },
+  { id: "fms", name: "FMS & Workflow", description: "Approvals, rules and workflow automation", icon: "Workflow", group: "Productivity" },
+  { id: "quality", name: "Quality Management", description: "Inspections, non-conformance and CAPA", icon: "BadgeCheck", group: "Operations" },
+  { id: "assets", name: "Asset & Maintenance", description: "Asset register and preventive maintenance", icon: "Wrench", group: "Operations" },
+  { id: "support", name: "Customer Service & Helpdesk", description: "Tickets, SLA and customer support", icon: "Headset", group: "Business" },
+  { id: "documents", name: "Document & File Management", description: "Secure files, versions and approvals", icon: "Files", group: "Productivity" },
+  { id: "mis", name: "MIS & Business Intelligence", description: "KPIs, analysis and business insights", icon: "ChartNoAxesCombined", group: "Insights" },
+  { id: "communications", name: "Communication & Notifications", description: "Email, messaging and alerts", icon: "Bell", group: "Productivity" },
+  { id: "pos", name: "POS & Retail", description: "Point of sale, cash register and returns", icon: "Store", group: "Sales Channels" },
+  { id: "ecommerce", name: "E-Commerce", description: "Online storefront, orders and payments", icon: "Globe", group: "Sales Channels" },
+  { id: "legal", name: "Legal & Compliance", description: "Contracts, licenses, audits and risks", icon: "Scale", group: "Governance" },
+  { id: "industry", name: "Industry-Specific ERP", description: "Vertical workflows and configurable packs", icon: "Layers3", group: "Platform" },
+  { id: "ai", name: "AI Business Assistant", description: "Ask questions and act with permission", icon: "Sparkles", group: "Platform" },
+  { id: "reports", name: "Reports & Analytics", description: "Operational, financial and custom reports", icon: "ChartPie", group: "Insights" },
+  { id: "admin", name: "Admin & Settings", description: "Users, roles, security and system settings", icon: "Settings", group: "Platform" },
+];
+
+export const industries = [
+  "Manufacturing", "Trading & Wholesale", "Retail & Supermarket", "Construction & Real Estate",
+  "Hospital & Healthcare", "School & Education", "Hotel & Hospitality", "Restaurant & Food",
+  "Automobile & Workshop", "Logistics & Transport", "Garment & Textile", "Jewellery",
+  "Agriculture & Farming", "Pharma & Medical Distribution", "Service & Consultancy",
+];

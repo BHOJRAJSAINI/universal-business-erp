@@ -29,8 +29,8 @@ Status values:
 
 | Phase | Scope | Status | Acceptance evidence |
 |---|---|---|---|
-| 1 | Repository audit, architecture, application scaffold, CI baseline | DONE | Combined Phase 1 + Phase 2 GitHub Actions run #81 passed frontend typecheck and production build on the clean stacked branch. |
-| 2 | Platform core: identity, tenant context, RBAC, audit, numbering, files, notifications | IN PROGRESS | GitHub Actions run #81 passed frontend typecheck/build, Worker typecheck + unit tests, and SQL Connect schema/connector compilation. Firebase sign-in UI, token verification, self-scoped SQL Connect operations and RBAC helpers are implemented. Live project provisioning, DB-backed Worker tenant/permission resolver, persistent audit writer, transactional numbering, R2 and Queue integrations remain incomplete. |
+| 1 | Repository audit, architecture, application scaffold, CI baseline | DONE | Combined Phase 1 + Phase 2 GitHub Actions run #84 passed frontend typecheck and production build on the clean stacked branch. |
+| 2 | Platform core: identity, tenant context, RBAC, audit, numbering, files, notifications | IN PROGRESS | GitHub Actions run #84 passed frontend typecheck/build, Worker typecheck + unit tests, and SQL Connect schema/connector compilation. Firebase sign-in UI, token verification, self-scoped SQL Connect operations and RBAC helpers are implemented. Live project provisioning, DB-backed Worker tenant/permission resolver, persistent audit writer, transactional numbering, R2 and Queue integrations remain incomplete. |
 | 3 | Masters, custom fields, CRUD patterns, imports/exports, approvals | NOT STARTED | Master CRUD, validation, numbering and approval test evidence |
 | 4 | CRM, sales, purchase, inventory, warehouse, finance, HR and shared business workflows | NOT STARTED | Module acceptance matrix and ledger/stock reconciliation |
 | 5 | Fifteen industry packages and company-wise activation | NOT STARTED | Industry acceptance matrix and module dependency tests |

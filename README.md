@@ -2,36 +2,49 @@
 
 A production-oriented, multi-company, multi-branch, multi-industry SaaS ERP platform.
 
-## Project status
+## Platform
 
-**Phase 1 — Foundation and architecture**
+- **Frontend:** React + TypeScript + Vite.
+- **Identity:** Supabase Auth.
+- **Relational database:** Supabase PostgreSQL (source of truth).
+- **Database region:** Mumbai, India (`ap-south-1`).
+- **Backend/API:** Cloudflare Workers for privileged business workflows and integrations.
+- **File storage:** Cloudflare R2 for private business documents.
+- **Async processing:** Cloudflare Queues.
+- **Hosting/CDN:** Cloudflare or Vercel.
 
-This repository is being initialized from the approved ERP requirements. The repository was verified as empty before the first commit.
+Firebase Authentication and Firebase SQL Connect are not part of this architecture.
 
-## Approved platform direction
+## Supabase configuration
 
-- **Frontend:** React + TypeScript + Tailwind CSS; responsive web application and PWA.
-- **Identity:** Firebase Authentication.
-- **Relational database:** PostgreSQL through Firebase SQL Connect / Cloud SQL.
-- **Database region target:** Mumbai, India (`asia-south1`), subject to service and billing availability.
-- **Backend/API:** Cloudflare Workers.
-- **File storage:** Cloudflare R2 (provision only after configuration and cost review).
-- **Async processing:** Cloudflare Queues where needed.
-- **Caching/configuration:** Cloudflare KV only for non-authoritative cache/config data.
-- **Delivery/security:** Cloudflare CDN, WAF and suitable application protections.
+Create a local `.env.local` from `.env.example` and set:
 
-PostgreSQL is the source of truth for transactional ERP data. Do not duplicate authoritative transactions in Firestore, D1, KV, or browser storage.
+```dotenv
+VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+```
+
+Use only the publishable key in browser code. Never expose a Supabase secret/service-role key in frontend variables, source control, or client bundles. Store privileged keys as server-side Cloudflare Worker secrets.
+
+## Security principles
+
+1. PostgreSQL is the authoritative store for transactional ERP data.
+2. Enable Row Level Security on every table exposed through the Data API.
+3. Enforce tenant and branch scope in database policies and trusted server-side workflows.
+4. Use deny-by-default role and permission checks.
+5. Keep audit events and numbering allocation server-controlled and transaction-safe.
+6. Keep private documents in private storage and authorize every upload/download.
+7. Never duplicate authoritative ERP transactions in browser storage or cache systems.
 
 ## Product principles
 
-1. Strict tenant isolation across companies and branches.
-2. Independent, ungrouped sidebar modules with company-wise activation.
-3. Industry packages that enable relevant modules without removing shared core capabilities.
-4. Server-side authorization and validation for every protected operation.
-5. Auditable financial and inventory transactions.
-6. No fabricated demo records in production data.
-7. Preserve historical records when modules are deactivated.
-8. Accessible, responsive, professional UI with list, form, dashboard and workflow views.
+- Multi-company and multi-branch tenant isolation.
+- Independent, ungrouped sidebar modules with company-wise activation.
+- Industry packages that enable relevant modules without removing shared core capabilities.
+- Auditable financial and inventory transactions.
+- No fabricated demo records in production data.
+- Preserve historical records when modules are deactivated.
+- Accessible, responsive, professional UI with register, add, edit, view and workflow screens.
 
 ## Core modules
 
@@ -43,8 +56,14 @@ Manufacturing; Trading & Wholesale; Retail & Supermarket; Construction & Real Es
 
 ## Local development
 
-Setup instructions will be added after the application framework, Firebase project, and Cloudflare deployment configuration are verified. Never commit credentials. Use environment variables and platform secret stores.
+```bash
+npm install
+cp .env.example .env.local
+npm run dev
+```
 
-## Current limitations
+Configure the Supabase URL and publishable key from the Supabase project's Connect panel. Do not commit `.env.local`.
 
-Firebase and Cloudflare resources have not yet been provisioned for this project. No deployment or production database is configured yet.
+## Provisioning status
+
+The Supabase project `universal-business-erp` has been created in Mumbai. Database schema migrations, Auth provider settings, Cloudflare resources, secrets, and production deployment must be configured and verified separately.

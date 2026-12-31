@@ -6,6 +6,7 @@ import {
   Sparkles, TrendingUp, Users, Wallet, X,
 } from "lucide-react";
 import { modules, industries } from "./data/modules";
+import { useAuth } from "./auth/AuthProvider";
 
 const iconMap: Record<string, ComponentType<{ size?: number }>> = {
   LayoutDashboard, Building2, Boxes, BriefcaseBusiness, Factory, Users, Wallet,
@@ -25,7 +26,7 @@ const transactions = [
   { id: "INV-2026-0145", customer: "Mehta & Sons", date: "29 Dec 2026", amount: "₹ 38,250", status: "Paid", initials: "MS", color: "sky" },
 ];
 
-export default function App() {
+export default function App() {\n  const { user, logOut } = useAuth();
   const [active, setActive] = useState("dashboard");
   const [query, setQuery] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -63,14 +64,14 @@ export default function App() {
         <div className="sidebar-bottom">
           <button className="nav-item"><CircleHelp size={17}/><span>Help & Support</span></button>
           <button className="nav-item"><Settings size={17}/><span>Preferences</span></button>
-          <div className="profile-row"><div className="profile-avatar">BS</div><div className="profile-meta"><strong>Business Admin</strong><small>Administrator</small></div><MoreHorizontal size={18}/></div>
+          <div className="profile-row"><div className="profile-avatar">{(user?.displayName || user?.email || "U").slice(0,2).toUpperCase()}</div><div className="profile-meta"><strong>{user?.displayName || user?.email || "Signed in user"}</strong><small>Authenticated account</small></div><button className="profile-logout" onClick={() => void logOut()} title="Sign out">Sign out</button></div>
         </div>
       </aside>
 
       <main className="main-area">
         <header className="topbar">
           <div className="topbar-left"><button className="icon-button mobile-menu" onClick={() => setSidebarOpen(true)} aria-label="Open navigation"><Menu size={20}/></button><div className="breadcrumb">Workspace <ChevronRight size={14}/><strong>{selected.name}</strong></div></div>
-          <div className="topbar-actions"><div className="search-global"><Search size={16}/><input placeholder="Search anything..." aria-label="Search anything"/><kbd>⌘ K</kbd></div><button className="icon-button notification-button" aria-label="Notifications"><Bell size={18}/><i/></button><div className="top-avatar">BS</div></div>
+          <div className="topbar-actions"><div className="search-global"><Search size={16}/><input placeholder="Search anything..." aria-label="Search anything"/><kbd>⌘ K</kbd></div><button className="icon-button notification-button" aria-label="Notifications"><Bell size={18}/><i/></button><div className="top-avatar">{(user?.displayName || user?.email || "U").slice(0,2).toUpperCase()}</div></div>
         </header>
 
         <div className="page-content">

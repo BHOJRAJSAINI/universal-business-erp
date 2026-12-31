@@ -35,8 +35,13 @@ async function getSigningKeys(): Promise<JsonWebKey[]> {
   const now = Date.now();
   if (jwksCache && jwksCache.expiresAt > now) return jwksCache.keys;
 
-  const response = await fetch("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com");
-  if (!response.ok) throw new Error("Firebase signing keys could not be retrieved");
+  let response: Response;
+  try {
+    response = await fetch("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com");
+  } catch {
+    throw new FirebaseKeyFetchError("Firebase signing keys service is temporarily unavailable");
+  }
+  if (!response.ok) throw new FirebaseKeyFetchError("Firebase signing keys service is temporarily unavailable");
 
   const body = await response.json() as { keys?: JsonWebKey[] };
   if (!Array.isArray(body.keys)) throw new Error("Firebase signing keys response was invalid");

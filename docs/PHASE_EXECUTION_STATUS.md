@@ -13,7 +13,7 @@ Status values:
 - Repository: `BHOJRAJSAINI/universal-business-erp`
 - Default branch: `main`
 - Phase 1 branch: `feat/erp-foundation-phase-1`
-- Phase 2 branch: `feat/phase-2-platform-core`
+- Phase 2 branch: `feat/phase-2-platform-core-clean` (cleanly based on the latest Phase 1 head)
 - Platform direction: React + TypeScript + Vite; Firebase Authentication; PostgreSQL via Firebase SQL Connect / Cloud SQL; Cloudflare Workers; R2; Queues; KV for disposable cache/config only.
 - Database region target: Mumbai, India (`asia-south1`), subject to current product availability and billing verification.
 - Initial frontend shell and 29-module navigation directory have been added on the implementation branch.

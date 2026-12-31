@@ -14,7 +14,7 @@ type JwtPayload = {
   [key: string]: unknown;
 };
 
-let jwksCache: { expiresAt: number; keys: JsonWebKey[] } | undefined;
+export class FirebaseKeyFetchError extends Error {\n  constructor(message: string) { super(message); this.name = "FirebaseKeyFetchError"; }\n}\n\nlet jwksCache: { expiresAt: number; keys: JsonWebKey[] } | undefined;
 
 function decodeBase64Url(value: string): Uint8Array {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
@@ -47,7 +47,7 @@ export async function verifyFirebaseIdToken(token: string, env: Env): Promise<Fi
   if (!projectId) throw new Error("Firebase authentication is not configured");
 
   const parts = token.split(".");
-  if (parts.length !== 3) throw new Error("Invalid bearer token");
+  if (token.length > 8192 || parts.length !== 3 || parts.some((part) => !part)) throw new Error("Invalid bearer token");
 
   const header = decodeJson<JwtHeader>(parts[0]);
   const payload = decodeJson<JwtPayload>(parts[1]);
@@ -60,10 +60,10 @@ export async function verifyFirebaseIdToken(token: string, env: Env): Promise<Fi
   if (!payload.sub || payload.sub.length > 128 || payload.sub !== payload.sub.trim()) {
     throw new Error("Token subject is invalid");
   }
-  if (!payload.exp || payload.exp <= now || !payload.iat || payload.iat > now + 300) {
+  if (!payload.exp || payload.exp <= now || !payload.iat || payload.iat > now + 300 || payload.iat >= payload.exp || payload.exp - payload.iat > 3900) {
     throw new Error("Token is expired or has an invalid issue time");
   }
-  if (!payload.auth_time || payload.auth_time > now + 300) throw new Error("Token authentication time is invalid");
+  if (!payload.auth_time || payload.auth_time > now + 300 || payload.auth_time > payload.iat) throw new Error("Token authentication time is invalid");
 
   const jwk = (await getSigningKeys()).find((key) => key.kid === header.kid);
   if (!jwk) throw new Error("Token signing key was not found");

@@ -63,7 +63,5 @@ mutation UpsertMyProfile($displayName: String) @auth(level: USER) {
     email_expr: "auth.token.email"
     displayName: $displayName
     active: true
-  }) {
-    uid
-  }
+  })
 }

@@ -1,0 +1,26 @@
+name: Phase 1 Frontend CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/erp-foundation-phase-1
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Frontend typecheck and production build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run typecheck
+      - run: npm run build

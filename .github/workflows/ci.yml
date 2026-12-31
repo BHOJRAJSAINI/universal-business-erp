@@ -29,7 +29,7 @@ jobs:
       - run: npm run build
 
   worker:
-    name: Worker typecheck
+    name: Worker typecheck and tests
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -41,3 +41,14 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm run typecheck
+      - run: npm test
+
+  sql-connect:
+    name: SQL Connect schema and connector compile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx -y firebase-tools@latest dataconnect:compile

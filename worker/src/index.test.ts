@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import worker from "./index";
 import type { Env } from "./types";
 
-const env: Env = { CORS_ORIGINS: "https://erp.example" };
+const env: Env = { CORS_ORIGINS: "https://erp.example", FIREBASE_PROJECT_ID: "test-project" };
 
 describe("ERP Worker HTTP boundary", () => {
   it("returns a health response without authentication", async () => {

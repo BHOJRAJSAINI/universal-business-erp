@@ -12,21 +12,21 @@ Status values:
 
 - Repository: `BHOJRAJSAINI/universal-business-erp`
 - Default branch: `main`
-- Implementation branch: `feat/erp-foundation-phase-1`
+- Phase 1 branch: `feat/erp-foundation-phase-1`\n- Phase 2 branch: `feat/phase-2-platform-core`
 - Platform direction: React + TypeScript + Vite; Firebase Authentication; PostgreSQL via Firebase SQL Connect / Cloud SQL; Cloudflare Workers; R2; Queues; KV for disposable cache/config only.
 - Database region target: Mumbai, India (`asia-south1`), subject to current product availability and billing verification.
 - Initial frontend shell and 29-module navigation directory have been added on the implementation branch.
 - The dashboard contains explicitly labelled illustrative/sample UI values. These are not live ERP records.
 - No Firebase, PostgreSQL, or Cloudflare resource has been provisioned by this implementation.
 - No production deployment has been performed.
-- Build/typecheck has not yet been run in a local or CI environment.
+- GitHub Actions CI has run. The first Phase 1 and Phase 2 runs found source-level TypeScript errors; fixes were committed afterward, but a clean rerun against the latest commits is still required.\n- SQL Connect schema and connector compilation completed successfully in GitHub Actions at commit `83f9cf23b023696d708d71a3f342f1073bc65598`.\n- CI dependency installation reported npm audit vulnerabilities; dependency audit and remediation remain required.\n- No Firebase, Cloud SQL, or Cloudflare production resources were provisioned.
 
 ## 15-phase delivery matrix
 
 | Phase | Scope | Status | Acceptance evidence |
 |---|---|---|---|
-| 1 | Repository audit, architecture, application scaffold, CI baseline | IN PROGRESS | Scaffold and CI workflow committed; build/typecheck verification still pending (initial workflow attempt failed before npm install due to missing lockfile cache configuration) |
-| 2 | Platform core: identity, tenant context, RBAC, audit, numbering, files, notifications | IN PROGRESS | Worker API, Firebase token verification, deny-by-default RBAC helpers and security design committed; SQL Connect membership, persistence, audit/numbering/R2/Queue adapters and tests pending |
+| 1 | Repository audit, architecture, application scaffold, CI baseline | IN PROGRESS | CI installed dependencies and found a Lucide icon-map TypeScript type mismatch; the source fix is committed. A successful typecheck/build run on the latest commit is still pending. |
+| 2 | Platform core: identity, tenant context, RBAC, audit, numbering, files, notifications | IN PROGRESS | Firebase sign-in gate, Worker ID-token verification, RBAC helpers, SQL Connect tenant/organization/security schema, self-membership queries and unit tests added. SQL Connect compile passed. Latest frontend/Worker test rerun remains pending; DB-backed tenant resolver, persistent audit, concurrency-safe numbering, R2 and Queue integrations are not complete. |
 | 3 | Masters, custom fields, CRUD patterns, imports/exports, approvals | NOT STARTED | Master CRUD, validation, numbering and approval test evidence |
 | 4 | CRM, sales, purchase, inventory, warehouse, finance, HR and shared business workflows | NOT STARTED | Module acceptance matrix and ledger/stock reconciliation |
 | 5 | Fifteen industry packages and company-wise activation | NOT STARTED | Industry acceptance matrix and module dependency tests |

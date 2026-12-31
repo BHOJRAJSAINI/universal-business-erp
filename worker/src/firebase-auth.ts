@@ -1,7 +1,7 @@
 import type { Env, FirebaseIdentity } from "./types";
 
 type JwtHeader = { alg?: string; kid?: string; typ?: string };
-type JwtPayload = {
+type FirebaseJwk = JsonWebKey & { kid?: string; alg?: string; use?: string };\n\ntype JwtPayload = {
   aud?: string;
   iss?: string;
   sub?: string;
@@ -18,7 +18,7 @@ export class FirebaseKeyFetchError extends Error {
   constructor(message: string) { super(message); this.name = "FirebaseKeyFetchError"; }
 }
 
-let jwksCache: { expiresAt: number; keys: JsonWebKey[] } | undefined;
+let jwksCache: { expiresAt: number; keys: FirebaseJwk[] } | undefined;
 
 function decodeBase64Url(value: string): Uint8Array {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
@@ -31,7 +31,7 @@ function decodeJson<T>(value: string): T {
   return JSON.parse(new TextDecoder().decode(decodeBase64Url(value))) as T;
 }
 
-async function getSigningKeys(): Promise<JsonWebKey[]> {
+async function getSigningKeys(): Promise<FirebaseJwk[]> {
   const now = Date.now();
   if (jwksCache && jwksCache.expiresAt > now) return jwksCache.keys;
 
@@ -43,7 +43,7 @@ async function getSigningKeys(): Promise<JsonWebKey[]> {
   }
   if (!response.ok) throw new FirebaseKeyFetchError("Firebase signing keys service is temporarily unavailable");
 
-  const body = await response.json() as { keys?: JsonWebKey[] };
+  const body = await response.json() as { keys?: FirebaseJwk[] };
   if (!Array.isArray(body.keys)) throw new Error("Firebase signing keys response was invalid");
 
   const maxAge = Number(response.headers.get("cache-control")?.match(/max-age=(\d+)/)?.[1] ?? 3600);

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, Boxes, BriefcaseBusiness, Building2,
-  ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Command, Download, Factory,
+  ChevronDown, ChevronRight, CircleHelp, Command, Download, Factory,
   FileText, Filter, LayoutDashboard, Menu, MoreHorizontal, Plus, Search, Settings,
   Sparkles, TrendingUp, Users, Wallet, X,
 } from "lucide-react";

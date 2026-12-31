@@ -26,7 +26,8 @@ const transactions = [
   { id: "INV-2026-0145", customer: "Mehta & Sons", date: "29 Dec 2026", amount: "₹ 38,250", status: "Paid", initials: "MS", color: "sky" },
 ];
 
-export default function App() {\n  const { user, logOut } = useAuth();
+export default function App() {
+  const { user, logOut } = useAuth();
   const [active, setActive] = useState("dashboard");
   const [query, setQuery] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);

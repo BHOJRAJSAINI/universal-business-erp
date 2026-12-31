@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ComponentType } from "react";
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, Boxes, BriefcaseBusiness, Building2,
   ChevronDown, ChevronRight, CircleHelp, Command, Download, Factory,
@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { modules, industries } from "./data/modules";
 
-const iconMap: Record<string, React.ComponentType<{ size?: number }>> = {
+const iconMap: Record<string, ComponentType<{ size?: number }>> = {
   LayoutDashboard, Building2, Boxes, BriefcaseBusiness, Factory, Users, Wallet,
 };
 

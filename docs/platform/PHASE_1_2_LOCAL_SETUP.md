@@ -46,3 +46,8 @@ The health route is public. `/v1/me` requires a valid Firebase ID token.
 - SQL Connect schema and self-membership read operations compile in CI; no Cloud SQL instance or Firebase SQL Connect service has been provisioned or migrated.
 - The Worker verifies Firebase ID tokens and exposes a health and identity route. Persistent tenant authorization, audit persistence, concurrency-safe numbering, R2 file workflows and queue consumers remain blocked on resource configuration and their implementation gates.
 - CI failures must be fixed and rerun before Phase 1 or Phase 2 is marked complete.
+
+
+## CI workflow
+
+The stacked Phase 2 pull request targets `feat/erp-foundation-phase-1`. That base branch contains the shared CI workflow so the pull request runs frontend typecheck/build, Worker typecheck/tests and SQL Connect compilation against the combined Phase 1 + Phase 2 tree.

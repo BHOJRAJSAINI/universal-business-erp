@@ -54,3 +54,19 @@ query ListMyBranchMemberships @auth(level: USER) {
     status
   }
 }
+
+# Users may create/update only their own profile. The UID and email are taken
+# from the verified Firebase Authentication token, not caller-supplied values.
+mutation UpsertMyProfile($displayName: String) @auth(level: USER) {
+  userProfile_upsert(data: {
+    uid_expr: "auth.uid"
+    email_expr: "auth.token.email"
+    displayName: $displayName
+    active: true
+  }) {
+    uid
+    email
+    displayName
+    active
+  }
+}

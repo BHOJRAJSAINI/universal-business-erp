@@ -1,7 +1,9 @@
 import type { Env, FirebaseIdentity } from "./types";
 
 type JwtHeader = { alg?: string; kid?: string; typ?: string };
-type FirebaseJwk = JsonWebKey & { kid?: string; alg?: string; use?: string };\n\ntype JwtPayload = {
+type FirebaseJwk = JsonWebKey & { kid?: string; alg?: string; use?: string };
+
+type JwtPayload = {
   aud?: string;
   iss?: string;
   sub?: string;

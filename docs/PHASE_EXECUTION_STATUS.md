@@ -22,15 +22,15 @@ Status values:
 - No production deployment has been performed.
 - GitHub Actions CI has run. The first Phase 1 and Phase 2 runs found source-level TypeScript errors; fixes were committed afterward, but a clean rerun against the latest commits is still required.
 - SQL Connect schema and connector compilation completed successfully in GitHub Actions at commit `83f9cf23b023696d708d71a3f342f1073bc65598`.
-- CI dependency installation reported npm audit vulnerabilities; dependency audit and remediation remain required.
+- CI dependency installation reported npm audit vulnerabilities (root and Worker dependency trees); exact advisory review and safe remediation remain required.
 - No Firebase, Cloud SQL, or Cloudflare production resources were provisioned.
 
 ## 15-phase delivery matrix
 
 | Phase | Scope | Status | Acceptance evidence |
 |---|---|---|---|
-| 1 | Repository audit, architecture, application scaffold, CI baseline | IN PROGRESS | CI installed dependencies and found a Lucide icon-map TypeScript type mismatch; the source fix is committed. A successful typecheck/build run on the latest commit is still pending. |
-| 2 | Platform core: identity, tenant context, RBAC, audit, numbering, files, notifications | IN PROGRESS | Firebase sign-in gate, Worker ID-token verification, RBAC helpers, SQL Connect tenant/organization/security schema, self-membership queries and unit tests added. SQL Connect compile passed. Latest frontend/Worker test rerun remains pending; DB-backed tenant resolver, persistent audit, concurrency-safe numbering, R2 and Queue integrations are not complete. |
+| 1 | Repository audit, architecture, application scaffold, CI baseline | DONE | Combined Phase 1 + Phase 2 GitHub Actions run #81 passed frontend typecheck and production build on the clean stacked branch. |
+| 2 | Platform core: identity, tenant context, RBAC, audit, numbering, files, notifications | IN PROGRESS | GitHub Actions run #81 passed frontend typecheck/build, Worker typecheck + unit tests, and SQL Connect schema/connector compilation. Firebase sign-in UI, token verification, self-scoped SQL Connect operations and RBAC helpers are implemented. Live project provisioning, DB-backed Worker tenant/permission resolver, persistent audit writer, transactional numbering, R2 and Queue integrations remain incomplete. |
 | 3 | Masters, custom fields, CRUD patterns, imports/exports, approvals | NOT STARTED | Master CRUD, validation, numbering and approval test evidence |
 | 4 | CRM, sales, purchase, inventory, warehouse, finance, HR and shared business workflows | NOT STARTED | Module acceptance matrix and ledger/stock reconciliation |
 | 5 | Fifteen industry packages and company-wise activation | NOT STARTED | Industry acceptance matrix and module dependency tests |

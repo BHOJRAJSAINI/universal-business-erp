@@ -12,7 +12,7 @@ query GetMyProfile @auth(level: USER) {
   }
 }
 
-query ListMyTenantMemberships @auth(level: USER) {
+query ListMyTenantMemberships @auth(level: USER_EMAIL_VERIFIED) {
   tenantMemberships(
     where: {
       userUid: { eq_expr: "auth.uid" }
@@ -26,7 +26,7 @@ query ListMyTenantMemberships @auth(level: USER) {
   }
 }
 
-query ListMyCompanyMemberships @auth(level: USER) {
+query ListMyCompanyMemberships @auth(level: USER_EMAIL_VERIFIED) {
   companyMemberships(
     where: {
       userUid: { eq_expr: "auth.uid" }
@@ -40,7 +40,7 @@ query ListMyCompanyMemberships @auth(level: USER) {
   }
 }
 
-query ListMyBranchMemberships @auth(level: USER) {
+query ListMyBranchMemberships @auth(level: USER_EMAIL_VERIFIED) {
   branchMemberships(
     where: {
       userUid: { eq_expr: "auth.uid" }
@@ -65,8 +65,5 @@ mutation UpsertMyProfile($displayName: String) @auth(level: USER) {
     active: true
   }) {
     uid
-    email
-    displayName
-    active
   }
 }

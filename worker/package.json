@@ -1,0 +1,15 @@
+{
+  "name": "universal-business-erp-api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "typecheck": "tsc --noEmit",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "typescript": "~5.7.2",
+    "wrangler": "^4.0.0"
+  }
+}

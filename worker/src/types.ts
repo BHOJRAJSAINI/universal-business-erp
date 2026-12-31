@@ -1,4 +1,13 @@
-export interface R2BucketBinding {\n  put(key: string, value: ReadableStream | ArrayBuffer | string, options?: unknown): Promise<unknown>;\n  get(key: string): Promise<unknown>;\n}\n\nexport interface QueueBinding {\n  send(body: unknown): Promise<void>;\n}\n\nexport interface Env {
+export interface R2BucketBinding {
+  put(key: string, value: ReadableStream | ArrayBuffer | string, options?: unknown): Promise<unknown>;
+  get(key: string): Promise<unknown>;
+}
+
+export interface QueueBinding {
+  send(body: unknown): Promise<void>;
+}
+
+export interface Env {
   FIREBASE_PROJECT_ID?: string;
   CORS_ORIGINS?: string;
   SQL_CONNECT_GRAPHQL_URL?: string;

@@ -25,8 +25,8 @@ Status values:
 
 | Phase | Scope | Status | Acceptance evidence |
 |---|---|---|---|
-| 1 | Repository audit, architecture, application scaffold, CI baseline | IN PROGRESS | Scaffold committed on feature branch; build/CI and architecture gates pending |
-| 2 | Platform core: identity, tenant context, RBAC, audit, numbering, files, notifications | NOT STARTED | Auth tests, tenant isolation tests, audit and numbering tests |
+| 1 | Repository audit, architecture, application scaffold, CI baseline | IN PROGRESS | Scaffold and CI workflow committed; build/typecheck verification still pending (initial workflow attempt failed before npm install due to missing lockfile cache configuration) |
+| 2 | Platform core: identity, tenant context, RBAC, audit, numbering, files, notifications | IN PROGRESS | Worker API, Firebase token verification, deny-by-default RBAC helpers and security design committed; SQL Connect membership, persistence, audit/numbering/R2/Queue adapters and tests pending |
 | 3 | Masters, custom fields, CRUD patterns, imports/exports, approvals | NOT STARTED | Master CRUD, validation, numbering and approval test evidence |
 | 4 | CRM, sales, purchase, inventory, warehouse, finance, HR and shared business workflows | NOT STARTED | Module acceptance matrix and ledger/stock reconciliation |
 | 5 | Fifteen industry packages and company-wise activation | NOT STARTED | Industry acceptance matrix and module dependency tests |

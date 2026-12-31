@@ -1,14 +1,14 @@
-import { useMemo, useState, type ComponentType } from "react";
+import { useMemo, useState } from "react";
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, Boxes, BriefcaseBusiness, Building2,
   ChevronDown, ChevronRight, CircleHelp, Command, Download, Factory,
   FileText, Filter, LayoutDashboard, Menu, MoreHorizontal, Plus, Search, Settings,
-  Sparkles, TrendingUp, Users, Wallet, X,
+  Sparkles, TrendingUp, Users, Wallet, X, type LucideIcon,
 } from "lucide-react";
 import { modules, industries } from "./data/modules";
 import { useAuth } from "./auth/AuthProvider";
 
-const iconMap: Record<string, ComponentType<{ size?: number }>> = {
+const iconMap: Record<string, LucideIcon> = {
   LayoutDashboard, Building2, Boxes, BriefcaseBusiness, Factory, Users, Wallet,
 };
 

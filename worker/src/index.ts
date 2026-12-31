@@ -21,6 +21,9 @@ function applyCors(request: Request, response: Response, env: Env): Response {
   const origin = request.headers.get("origin");
   const allowed = (env.CORS_ORIGINS ?? "").split(",").map((item) => item.trim()).filter(Boolean);
   const headers = new Headers(response.headers);
+  headers.set("x-content-type-options", "nosniff");
+  headers.set("referrer-policy", "no-referrer");
+  headers.set("x-frame-options", "DENY");
   if (origin && allowed.includes(origin)) {
     headers.set("access-control-allow-origin", origin);
     headers.set("vary", "Origin");
@@ -32,7 +35,8 @@ function applyCors(request: Request, response: Response, env: Env): Response {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const suppliedId = request.headers.get("x-request-id");\n    const id = suppliedId && /^[a-zA-Z0-9._-]{1,80}$/.test(suppliedId) ? suppliedId : requestId();
+    const suppliedId = request.headers.get("x-request-id");
+    const id = suppliedId && /^[a-zA-Z0-9._-]{1,80}$/.test(suppliedId) ? suppliedId : requestId();
     const url = new URL(request.url);
 
     if (request.method === "OPTIONS") return applyCors(request, new Response(null, { status: 204 }), env);
@@ -52,8 +56,9 @@ export default {
         }), env);
       } catch (error) {
         const message = error instanceof Error ? error.message : "Authentication failed";
-        const status = message.includes("not configured") ? 503 : 401;
-        return applyCors(request, errorResponse(status === 503 ? "AUTH_NOT_CONFIGURED" : "INVALID_TOKEN", message, id, status), env);
+        const status = message.includes("not configured") || error instanceof FirebaseKeyFetchError ? 503 : 401;
+        const code = error instanceof FirebaseKeyFetchError ? "AUTH_PROVIDER_UNAVAILABLE" : status === 503 ? "AUTH_NOT_CONFIGURED" : "INVALID_TOKEN";
+        return applyCors(request, errorResponse(code, message, id, status), env);
       }
     }
 

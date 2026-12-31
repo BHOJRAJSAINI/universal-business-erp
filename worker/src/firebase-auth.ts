@@ -14,7 +14,11 @@ type JwtPayload = {
   [key: string]: unknown;
 };
 
-export class FirebaseKeyFetchError extends Error {\n  constructor(message: string) { super(message); this.name = "FirebaseKeyFetchError"; }\n}\n\nlet jwksCache: { expiresAt: number; keys: JsonWebKey[] } | undefined;
+export class FirebaseKeyFetchError extends Error {
+  constructor(message: string) { super(message); this.name = "FirebaseKeyFetchError"; }
+}
+
+let jwksCache: { expiresAt: number; keys: JsonWebKey[] } | undefined;
 
 function decodeBase64Url(value: string): Uint8Array {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");

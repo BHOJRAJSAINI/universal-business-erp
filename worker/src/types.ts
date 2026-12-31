@@ -1,10 +1,10 @@
-export interface Env {
+export interface R2BucketBinding {\n  put(key: string, value: ReadableStream | ArrayBuffer | string, options?: unknown): Promise<unknown>;\n  get(key: string): Promise<unknown>;\n}\n\nexport interface QueueBinding {\n  send(body: unknown): Promise<void>;\n}\n\nexport interface Env {
   FIREBASE_PROJECT_ID?: string;
   CORS_ORIGINS?: string;
   SQL_CONNECT_GRAPHQL_URL?: string;
-  R2_DOCUMENTS?: R2Bucket;
-  NOTIFICATION_QUEUE?: Queue;
-  AUDIT_QUEUE?: Queue;
+  R2_DOCUMENTS?: R2BucketBinding;
+  NOTIFICATION_QUEUE?: QueueBinding;
+  AUDIT_QUEUE?: QueueBinding;
 }
 
 export interface FirebaseIdentity {

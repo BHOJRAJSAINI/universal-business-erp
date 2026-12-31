@@ -1,4 +1,4 @@
-import { readBearerToken, verifyFirebaseIdToken } from "./firebase-auth";
+import { FirebaseKeyFetchError, readBearerToken, verifyFirebaseIdToken } from "./firebase-auth";
 import type { Env, ApiError } from "./types";
 
 function json(data: unknown, status = 200, headers: HeadersInit = {}): Response {
@@ -32,7 +32,7 @@ function applyCors(request: Request, response: Response, env: Env): Response {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const id = request.headers.get("x-request-id") || requestId();
+    const suppliedId = request.headers.get("x-request-id");\n    const id = suppliedId && /^[a-zA-Z0-9._-]{1,80}$/.test(suppliedId) ? suppliedId : requestId();
     const url = new URL(request.url);
 
     if (request.method === "OPTIONS") return applyCors(request, new Response(null, { status: 204 }), env);

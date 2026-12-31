@@ -1,0 +1,56 @@
+# Only self-profile and self-membership reads are exposed to signed-in users.
+# Tenant/company/branch IDs are derived from auth.uid filters, never trusted
+# from caller-supplied user identifiers.
+
+query GetMyProfile @auth(level: USER) {
+  userProfile(key: { uid_expr: "auth.uid" }) {
+    uid
+    email
+    displayName
+    active
+    createdAt
+  }
+}
+
+query ListMyTenantMemberships @auth(level: USER) {
+  tenantMemberships(
+    where: {
+      userUid: { eq_expr: "auth.uid" }
+      status: { eq: "ACTIVE" }
+    }
+  ) {
+    id
+    tenantId
+    status
+    createdAt
+  }
+}
+
+query ListMyCompanyMemberships @auth(level: USER) {
+  companyMemberships(
+    where: {
+      userUid: { eq_expr: "auth.uid" }
+      status: { eq: "ACTIVE" }
+    }
+  ) {
+    id
+    tenantId
+    companyId
+    status
+  }
+}
+
+query ListMyBranchMemberships @auth(level: USER) {
+  branchMemberships(
+    where: {
+      userUid: { eq_expr: "auth.uid" }
+      status: { eq: "ACTIVE" }
+    }
+  ) {
+    id
+    tenantId
+    companyId
+    branchId
+    status
+  }
+}

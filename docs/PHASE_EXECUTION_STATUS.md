@@ -12,14 +12,18 @@ Status values:
 
 - Repository: `BHOJRAJSAINI/universal-business-erp`
 - Default branch: `main`
-- Phase 1 branch: `feat/erp-foundation-phase-1`\n- Phase 2 branch: `feat/phase-2-platform-core`
+- Phase 1 branch: `feat/erp-foundation-phase-1`
+- Phase 2 branch: `feat/phase-2-platform-core`
 - Platform direction: React + TypeScript + Vite; Firebase Authentication; PostgreSQL via Firebase SQL Connect / Cloud SQL; Cloudflare Workers; R2; Queues; KV for disposable cache/config only.
 - Database region target: Mumbai, India (`asia-south1`), subject to current product availability and billing verification.
 - Initial frontend shell and 29-module navigation directory have been added on the implementation branch.
 - The dashboard contains explicitly labelled illustrative/sample UI values. These are not live ERP records.
 - No Firebase, PostgreSQL, or Cloudflare resource has been provisioned by this implementation.
 - No production deployment has been performed.
-- GitHub Actions CI has run. The first Phase 1 and Phase 2 runs found source-level TypeScript errors; fixes were committed afterward, but a clean rerun against the latest commits is still required.\n- SQL Connect schema and connector compilation completed successfully in GitHub Actions at commit `83f9cf23b023696d708d71a3f342f1073bc65598`.\n- CI dependency installation reported npm audit vulnerabilities; dependency audit and remediation remain required.\n- No Firebase, Cloud SQL, or Cloudflare production resources were provisioned.
+- GitHub Actions CI has run. The first Phase 1 and Phase 2 runs found source-level TypeScript errors; fixes were committed afterward, but a clean rerun against the latest commits is still required.
+- SQL Connect schema and connector compilation completed successfully in GitHub Actions at commit `83f9cf23b023696d708d71a3f342f1073bc65598`.
+- CI dependency installation reported npm audit vulnerabilities; dependency audit and remediation remain required.
+- No Firebase, Cloud SQL, or Cloudflare production resources were provisioned.
 
 ## 15-phase delivery matrix
 

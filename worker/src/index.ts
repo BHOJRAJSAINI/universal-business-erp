@@ -69,8 +69,9 @@ export default {
         await verifyFirebaseIdToken(token, env);
       } catch (error) {
         const message = error instanceof Error ? error.message : "Authentication failed";
-        const status = message.includes("not configured") ? 503 : 401;
-        return applyCors(request, errorResponse(status === 503 ? "AUTH_NOT_CONFIGURED" : "INVALID_TOKEN", message, id, status), env);
+        const status = message.includes("not configured") || error instanceof FirebaseKeyFetchError ? 503 : 401;
+        const code = error instanceof FirebaseKeyFetchError ? "AUTH_PROVIDER_UNAVAILABLE" : status === 503 ? "AUTH_NOT_CONFIGURED" : "INVALID_TOKEN";
+        return applyCors(request, errorResponse(code, message, id, status), env);
       }
       // Tenant membership must be loaded from the authoritative SQL Connect data model.
       // Fail closed until the Firebase project, schema and generated connector are configured.

@@ -181,21 +181,24 @@ export function ModuleCatalogWorkspace({module}:{module:ModuleItem}){
    const blob=createOfferLetterPdf(p,workspace.company_name,r.record_code);
    const offerCode=str(p.offer_code)||r.record_code;
    const fileName=(offerCode.replace(/[^a-zA-Z0-9_-]/g,"_")||"offer")+"_Offer_Letter.pdf";
-   const path=workspace.tenant_id+"/"+workspace.company_id+"/hr/offer/"+r.id+"/"+crypto.randomUUID()+"-"+fileName;
-   const {error:uploadError}=await supabase.storage.from(DOCUMENT_BUCKET).upload(path,blob,{contentType:"application/pdf",upsert:false});
-   if(uploadError)throw uploadError;
-   uploadedPath=path;
-   const doc:RecordAttachment={path,name:fileName,size:blob.size,mime_type:"application/pdf",uploaded_at:new Date().toISOString()};
-   const oldDocs=Array.isArray(p.attachments)?p.attachments as RecordAttachment[]:[];
-   const {error:updateError}=await supabase.from("business_records").update({payload:{...p,attachments:[...oldDocs,doc]},updated_by:user.id}).eq("id",r.id).eq("tenant_id",workspace.tenant_id).eq("company_id",workspace.company_id);
-   if(updateError)throw updateError;
    const url=URL.createObjectURL(blob);const anchor=document.createElement("a");anchor.href=url;anchor.download=fileName;document.body.appendChild(anchor);anchor.click();anchor.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1500);
-   setNotice("Professional offer letter PDF generated, saved to private documents and downloaded.");
-   await load();
-  }catch(e){
-   if(uploadedPath)await supabase.storage.from(DOCUMENT_BUCKET).remove([uploadedPath]);
-   setError(e instanceof Error?e.message:"Unable to generate the offer letter PDF. Check your document permission and try again.");
-  }finally{setGeneratingPdfId(null);}
+   try{
+    const path=workspace.tenant_id+"/"+workspace.company_id+"/hr/offer/"+r.id+"/"+crypto.randomUUID()+"-"+fileName;
+    const {error:uploadError}=await supabase.storage.from(DOCUMENT_BUCKET).upload(path,blob,{contentType:"application/pdf",upsert:false});
+    if(uploadError)throw uploadError;
+    uploadedPath=path;
+    const doc:RecordAttachment={path,name:fileName,size:blob.size,mime_type:"application/pdf",uploaded_at:new Date().toISOString()};
+    const oldDocs=Array.isArray(p.attachments)?p.attachments as RecordAttachment[]:[];
+    const {error:updateError}=await supabase.from("business_records").update({payload:{...p,attachments:[...oldDocs,doc]},updated_by:user.id}).eq("id",r.id).eq("tenant_id",workspace.tenant_id).eq("company_id",workspace.company_id);
+    if(updateError)throw updateError;
+    setNotice("Professional offer letter PDF generated, saved to private documents and downloaded.");
+    await load();
+   }catch(archiveError){
+    if(uploadedPath)await supabase.storage.from(DOCUMENT_BUCKET).remove([uploadedPath]);
+    setNotice("Offer letter PDF downloaded. Private document archiving was not completed: "+(archiveError instanceof Error?archiveError.message:"permission or storage error")+".");
+   }
+  }catch(e){setError(e instanceof Error?e.message:"Unable to generate the offer letter PDF.");}
+  finally{setGeneratingPdfId(null);}
  };
  const postInventory=async(r:Row)=>{if(!supabase||!workspace||!user)return;setError("");setNotice("");try{const {data,error:postError}=await supabase.rpc("post_inventory_document",{p_record_id:r.id});if(postError)throw postError;const result=data as {posted?:boolean;already_posted?:boolean;movement_count?:number};setNotice(result.already_posted?"Inventory was already posted for "+r.record_code+".":`Inventory posted for ${r.record_code}: ${result.movement_count??0} stock movement(s).`);await load();}catch(e){setError(e instanceof Error?e.message:"Unable to post inventory for this document.");}};
  const remove=async(r:Row)=>{if(!supabase||!workspace||!window.confirm("Delete "+r.record_code+" and its attached documents? This cannot be undone."))return;try{const {error:e}=await supabase.from("business_records").delete().eq("id",r.id).eq("tenant_id",workspace.tenant_id).eq("company_id",workspace.company_id);if(e)throw e;const docs=Array.isArray(r.payload.attachments)?r.payload.attachments as RecordAttachment[]:[];let cleanupFailed=false;if(docs.length){const {error:storageError}=await supabase.storage.from(DOCUMENT_BUCKET).remove(docs.map(a=>a.path));cleanupFailed=Boolean(storageError);}setNotice(cleanupFailed?"Record deleted. Some private files could not be removed; ask an administrator to clean them up.":"Record and attached documents deleted.");await load();}catch(e){setError(e instanceof Error?e.message:"Unable to delete record.");}};

@@ -5,6 +5,7 @@ import { supabase } from "../lib/supabase";
 import type { ModuleItem } from "../data/modules";
 import { fieldsFor,submodulesFor,type FieldSpec } from "../data/moduleCatalog";
 import { InventoryLedgerPanel } from "./InventoryLedgerPanel";
+import { AccountingFinancePanel } from "./AccountingFinancePanel";
 
 type Row={id:string;record_code:string;payload:Record<string,unknown>;status:string;updated_at:string};
 type Workspace={tenant_id:string;company_id:string;branch_id:string|null;company_name:string};
@@ -50,6 +51,7 @@ export function ModuleCatalogWorkspace({module}:{module:ModuleItem}){
  };
  const remove=async(r:Row)=>{if(!supabase||!window.confirm("Delete "+r.record_code+"? This action is audit logged."))return;try{const {error:e}=await supabase.from("business_records").delete().eq("id",r.id);if(e)throw e;setNotice("Record deleted.");await load();}catch(e){setError(e instanceof Error?e.message:"Unable to delete record.");}};
  const renderField=(f:FieldSpec)=><label key={f.key}>{f.label}{f.required?" *":""}{f.kind==="textarea"?<textarea rows={3} required={f.required} value={form[f.key]??""} placeholder={f.placeholder} onChange={e=>setForm(v=>({...v,[f.key]:e.target.value}))}/>:f.kind==="select"?<select required={f.required} value={form[f.key]??""} onChange={e=>setForm(v=>({...v,[f.key]:e.target.value}))}><option value="">Select {f.label}</option>{(f.options??[]).map(o=><option key={o}>{o}</option>)}</select>:<input required={f.required} type={f.kind??"text"} step={f.step} value={form[f.key]??""} placeholder={f.placeholder} onChange={e=>setForm(v=>({...v,[f.key]:e.target.value}))}/>}</label>;
+ if(module.id==="finance") return <AccountingFinancePanel/>;
  return <section className="workspace-card module-catalog-workspace">
   <div className="workspace-toolbar"><div><span className="workspace-eyebrow">{module.name.toUpperCase()}</span><h2>{current.name} Register</h2><p>{workspace?.company_name??"Company workspace"} · {rows.length} records · Dedicated submodule register</p></div><button className="button button-primary" onClick={openNew}><Plus size={16}/> Add {current.name.replace(/s$/,"")}</button></div>
   {module.id==="inventory"&&<InventoryLedgerPanel/>}

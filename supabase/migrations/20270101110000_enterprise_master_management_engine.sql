@@ -289,3 +289,70 @@ do $$ declare t text; begin
   execute format('create trigger %I before update on public.%I for each row execute function public.touch_master_updated_at()',t||'_touch_updated_at',t);
  end loop;
 end $$;
+
+-- Enforce dynamic required/unique fields at the database boundary.
+create or replace function public.validate_master_record_fields()
+returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
+declare f record; v text; duplicate_id uuid;
+begin
+ for f in select field_key,display_label,field_type,is_required,is_unique from public.master_fields
+          where tenant_id=new.tenant_id and definition_id=new.definition_id loop
+  v := nullif(btrim(new.custom_values->>f.field_key),'');
+  if f.is_required and v is null then
+   raise exception 'Required master field missing: %', f.display_label using errcode='23502';
+  end if;
+  if v is not null and f.field_type in ('number','decimal') and v !~ '^[0-9]+([.][0-9]+)?$' then
+   raise exception 'Invalid numeric value for master field: %', f.display_label using errcode='22023';
+  end if;
+  if f.is_unique and v is not null then
+   select id into duplicate_id from public.master_records r
+    where r.tenant_id=new.tenant_id and r.definition_id=new.definition_id
+      and r.company_id is not distinct from new.company_id
+      and r.branch_id is not distinct from new.branch_id
+      and r.id is distinct from new.id and r.status <> 'archived'
+      and lower(coalesce(r.custom_values->>f.field_key,''))=lower(v)
+    limit 1;
+   if duplicate_id is not null then
+    raise exception 'Duplicate value for master field: %', f.display_label using errcode='23505';
+   end if;
+  end if;
+ end loop;
+ return new;
+end $$;
+drop trigger if exists master_records_validate_fields_trg on public.master_records;
+create trigger master_records_validate_fields_trg before insert or update on public.master_records
+for each row execute function public.validate_master_record_fields();
+
+create or replace function public.apply_master_approval_state()
+returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
+declare needs_approval boolean;
+begin
+ select approval_required into needs_approval from public.master_definitions
+  where id=new.definition_id and tenant_id=new.tenant_id;
+ if coalesce(needs_approval,false) then
+  new.status := 'pending_approval';
+  new.approval_status := 'pending';
+ end if;
+ return new;
+end $$;
+drop trigger if exists master_records_approval_state_trg on public.master_records;
+create trigger master_records_approval_state_trg before insert on public.master_records
+for each row execute function public.apply_master_approval_state();
+
+create or replace function public.review_master_record(p_record_id uuid,p_decision text,p_remarks text default null)
+returns void language plpgsql security definer set search_path=public,private,pg_temp as $$
+declare v_tenant uuid; v_definition uuid;
+begin
+ if p_decision not in ('approved','rejected') then raise exception 'Invalid approval decision'; end if;
+ select tenant_id,definition_id into v_tenant,v_definition from public.master_records where id=p_record_id;
+ if v_tenant is null or not private.has_tenant_permission(v_tenant,'records.manage') then raise exception 'Not authorized to review this master'; end if;
+ update public.master_records set approval_status=p_decision,
+  status=case when p_decision='approved' then 'active' else 'rejected' end,
+  approved_by=case when p_decision='approved' then auth.uid() else null end,
+  approved_at=case when p_decision='approved' then now() else null end,updated_by=auth.uid()
+  where id=p_record_id and tenant_id=v_tenant and approval_status='pending';
+ update public.master_approvals set status=p_decision,action_by=auth.uid(),action_at=now(),remarks=p_remarks
+  where record_id=p_record_id and tenant_id=v_tenant and status='pending';
+end $$;
+revoke all on function public.review_master_record(uuid,text,text) from public;
+grant execute on function public.review_master_record(uuid,text,text) to authenticated;

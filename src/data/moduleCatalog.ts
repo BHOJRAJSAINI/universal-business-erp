@@ -43,7 +43,6 @@ const base:FieldSpec[]=[
  {key:"amount",label:"Amount / Value",kind:"number",step:"0.01"},
 ];
 const profiles:Record<string,FieldSpec[]> = {
- party:[],
  supplier:[],
  sales:[{key:"customer",label:"Customer",required:true},{key:"customer_gstin",label:"Customer GSTIN"},{key:"place_of_supply",label:"Place of Supply"},{key:"item_summary",label:"Items / Services",kind:"textarea"},{key:"quantity",label:"Total Quantity",kind:"number",step:"0.001"},{key:"discount",label:"Discount",kind:"number",step:"0.01"},{key:"tax_amount",label:"Tax Amount",kind:"number",step:"0.01"},{key:"grand_total",label:"Grand Total",kind:"number",step:"0.01"},{key:"terms",label:"Terms & Conditions",kind:"textarea"}],
  invoice:[{key:"party",label:"Customer / Supplier",required:true},{key:"gstin",label:"GSTIN"},{key:"invoice_date",label:"Invoice Date",kind:"date"},{key:"due_date",label:"Payment Due Date",kind:"date"},{key:"line_items",label:"Line Items / Description",kind:"textarea"},{key:"taxable_value",label:"Taxable Value",kind:"number",step:"0.01"},{key:"cgst",label:"CGST",kind:"number",step:"0.01"},{key:"sgst",label:"SGST",kind:"number",step:"0.01"},{key:"igst",label:"IGST",kind:"number",step:"0.01"},{key:"grand_total",label:"Grand Total",kind:"number",step:"0.01"}],

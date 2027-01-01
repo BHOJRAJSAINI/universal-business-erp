@@ -3,7 +3,7 @@ import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, Boxes, BriefcaseBusiness, Building2,
   ChevronDown, ChevronRight, CircleHelp, Command, Download, Factory,
   FileText, Filter, LayoutDashboard, Menu, MoreHorizontal, Plus, Search, Settings,
-  Sparkles, TrendingUp, Users, Wallet, X, type LucideIcon,
+  TrendingUp, Users, Wallet, X, type LucideIcon,
 } from "lucide-react";
 import { modules, industries } from "./data/modules";
 import { ModuleWorkspace } from "./components/ModuleWorkspace";

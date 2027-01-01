@@ -134,7 +134,7 @@ export function createOfferLetterPdf(payload: OfferLetterPayload, companyName: s
   field("Offer Date", "offer_date");
   field("Offer Expiry Date", "offer_expiry");
   paragraph("Please communicate your decision and return a signed copy of this offer letter on or before the expiry date stated above. If you require clarification or wish to discuss any term, please contact the HR representative before the expiry date. This offer may be treated as withdrawn if it is not accepted within the stated validity period, unless the Company confirms an extension in writing.");
-  paragraph("We look forward to welcoming you to " + (companyName || "the Company") + and wish you success in your new role.");
+  paragraph("We look forward to welcoming you to " + (companyName || "the Company") + " and wish you success in your new role.");
   paragraph("Yours sincerely,");
   paragraph(value(payload, "approved_by") || value(payload, "hr_approver") || "Authorized Signatory", true, 11);
   paragraph(companyName || "For and on behalf of the Company");
@@ -177,7 +177,7 @@ export function createOfferLetterPdf(payload: OfferLetterPayload, companyName: s
       }
       y -= item.gapAfter !== undefined ? item.gapAfter : (item.size && item.size >= 14 ? 24 : item.size && item.size >= 11 ? 19 : 15);
     }
-    commands.push("0.35 0.40 0.48 rg BT /F1 8 Tf 52 28 Td (" + escapePdf((companyName || "Company") + " | Confidential | Page " + (index + 1) + " of " + pages.length)) + ") Tj ET");
+    commands.push("0.35 0.40 0.48 rg BT /F1 8 Tf 52 28 Td (" + escapePdf((companyName || "Company") + " | Confidential | Page " + (index + 1) + " of " + pages.length) + ") Tj ET");
     const stream = commands.join("\n");
     objects[pageObject] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents " + contentObject + " 0 R >>";
     objects[contentObject] = "<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream";

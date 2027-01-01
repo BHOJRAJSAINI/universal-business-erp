@@ -1,4 +1,5 @@
 import type { ModuleItem } from "./modules";
+import { submoduleFields } from "./submoduleFields";
 
 export type FieldKind = "text" | "email" | "tel" | "number" | "date" | "select" | "textarea";
 export type FieldSpec = { key:string; label:string; kind?:FieldKind; required?:boolean; options?:string[]; placeholder?:string; step?:string };
@@ -22,7 +23,7 @@ export const moduleSubmodules:Record<string,SubmoduleSpec[]> = {
  support:[sub("ticket","Support Tickets","ticket"),sub("customer","Customer Directory","party"),sub("knowledge","Knowledge Base","document"),sub("sla_case","SLA Cases","ticket"),sub("feedback","Customer Feedback","ticket")],
  documents:[sub("document","Document Register","document"),sub("folder","Folders & Categories","document"),sub("template","Document Templates","document"),sub("version","Document Versions","document"),sub("signature","Signature Requests","compliance")],
  mis:[sub("kpi","KPI Register","report"),sub("dashboard","Dashboards","report"),sub("data_source","Data Sources","report"),sub("scheduled_report","Scheduled Reports","report"),sub("analysis","Business Analysis","report")],
- communications:[sub("email_log","Email Campaigns","communication"),sub("sms_log","SMS Register","communication"),sub("whatsapp","WhatsApp Messages","communication"),sub("notification","Notifications","communication"),sub("template","Message Templates","document")],
+ communications:[sub("email_log","Email Campaigns","communication"),sub("sms_log","SMS Register","communication"),sub("whatsapp","WhatsApp Messages","communication"),sub("notification","Notifications","communication"),sub("message_template","Message Templates","communication")],
  pos:[sub("pos_terminal","POS Terminals","warehouse"),sub("pos_sale","POS Sales","invoice"),sub("cash_session","Cash Sessions","payment"),sub("cash_movement","Cash Movements","payment"),sub("pos_return","POS Returns","return"),sub("discount","Discount Rules","tax")],
  ecommerce:[sub("store","Online Stores","store"),sub("catalog","Product Catalogue","item"),sub("online_order","Online Orders","sales"),sub("payment_gateway","Payment Gateways","payment"),sub("fulfillment","Order Fulfilment","shipment"),sub("refund","Refunds","payment")],
  legal:[sub("contract","Contracts","compliance"),sub("license","Licenses & Permits","compliance"),sub("legal_case","Legal Cases","compliance"),sub("risk","Risk Register","quality"),sub("policy","Policies","document"),sub("compliance_task","Compliance Tasks","task")],
@@ -75,5 +76,11 @@ const profiles:Record<string,FieldSpec[]> = {
  industry:[{key:"industry_type",label:"Industry Type"},{key:"configuration_key",label:"Configuration Key"},{key:"configuration_value",label:"Configuration Value",kind:"textarea"}],
  party:[{key:"party_type",label:"Party Type",kind:"select",options:["Customer","Supplier","Vendor","Partner","Other"]},{key:"contact_person",label:"Contact Person"},{key:"email",label:"Email",kind:"email"},{key:"phone",label:"Phone",kind:"tel"},{key:"gstin",label:"GSTIN"},{key:"billing_address",label:"Billing Address",kind:"textarea"}]
 };
-export function fieldsFor(profile:string):FieldSpec[]{return [...base,...(profiles[profile]??profiles.document),{key:"status",label:"Status",kind:"select",options:["Draft","Active","Pending","Approved","Completed","On Hold","Rejected","Cancelled","Inactive","Archived"]}];}
+export function fieldsFor(profile:string,submoduleId=""):FieldSpec[]{
+ const merged=[...base,...(profiles[profile]??profiles.document),...(submoduleFields[submoduleId]??[])];
+ const unique=new Map<string,FieldSpec>();
+ for(const field of merged) unique.set(field.key,field);
+ unique.set("status",{key:"status",label:"Status",kind:"select",options:["Draft","Active","Pending","Approved","Completed","On Hold","Rejected","Cancelled","Inactive","Archived"]});
+ return [...unique.values()];
+}
 export function submodulesFor(module:ModuleItem):SubmoduleSpec[]{return moduleSubmodules[module.id]??[sub("general","General Register","document")];}

@@ -7,6 +7,7 @@ import { modules } from "./data/modules";
 import { ModuleWorkspace } from "./components/ModuleWorkspace";
 import { CompanyManagement } from "./components/CompanyManagement";
 import { MasterManagement } from "./components/MasterManagement";
+import { CrmWorkspace } from "./components/CrmWorkspace";
 import { DashboardOverview } from "./components/DashboardOverview";
 import { useAuth } from "./auth/AuthProvider";
 import { supabase } from "./lib/supabase";
@@ -77,7 +78,7 @@ export default function App() {
           <div className="welcome-row"><div><div className="eyebrow"><span className="live-dot"/> BUSINESS OVERVIEW</div><h1>{active === "dashboard" ? `Welcome, ${displayName.split("@")[0]}` : selected.name}</h1><p>{active === "dashboard" ? "Live operational data from your selected business workspace." : selected.description}</p></div>
             <div className="welcome-actions"><button className="button button-primary" onClick={() => setActive("masters")}><Plus size={17}/> Quick create</button></div>
           </div>
-          {active==="dashboard"?<DashboardOverview/>:active==="company"?<CompanyManagement/>:active==="masters"?<MasterManagement/>:<ModuleWorkspace module={selected}/>}
+          {active==="dashboard"?<DashboardOverview/>:active==="company"?<CompanyManagement/>:active==="masters"?<MasterManagement/>:active==="crm"?<CrmWorkspace/>:<ModuleWorkspace module={selected}/>}
           <footer className="footer"><span>© 2027 Universal Business ERP</span><span>Supabase-connected workspace <span className="footer-dot">•</span> v0.2.0</span></footer>
         </div>
       </main>

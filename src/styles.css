@@ -75,3 +75,19 @@
 .workspace-checkbox input{width:18px;height:18px;accent-color:var(--primary,#635bff)}
 .workspace-register-tools select{min-height:42px;padding:0 12px;border:1px solid var(--border,#e5e7eb);border-radius:10px;background:var(--surface,#fff);color:inherit}
 @media(max-width:640px){.modal-backdrop{padding:10px;align-items:flex-end}.modal-card{max-height:94vh;border-radius:18px 18px 10px 10px;padding:18px}.modal-actions{flex-wrap:wrap}.workspace-register-tools{flex-wrap:wrap}.workspace-register-tools select{width:100%}}
+
+/* CRM lead register */
+.crm-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 0}
+.crm-metrics article{display:flex;flex-direction:column;gap:8px;padding:17px 18px;border:1px solid var(--border,#e7eaf1);border-radius:14px;background:var(--surface,#fff);min-width:0}
+.crm-metrics article>span{display:flex;align-items:center;gap:8px;color:var(--muted,#687386);font-size:12px;font-weight:650}
+.crm-metrics article>strong{font-size:25px;letter-spacing:-.6px;color:var(--text,#172033)}
+.crm-metrics article>small{font-size:11px;color:var(--muted,#8490a2)}
+.crm-filter{display:flex;align-items:center;gap:7px;padding:0 10px;border:1px solid var(--border,#e5e7eb);border-radius:10px;color:var(--muted,#687386)}
+.crm-filter select{border:0;background:transparent;min-height:40px;color:inherit;outline:none}
+.crm-stage{display:inline-flex;align-items:center;padding:5px 9px;border-radius:999px;background:#eef2ff;color:#4544a8;font-size:11px;font-weight:700;white-space:nowrap}
+.crm-stage.stage-won{background:#e7f8ef;color:#16734a}.crm-stage.stage-lost{background:#fff0f0;color:#b23c3c}
+.crm-stage.stage-negotiation,.crm-stage.stage-proposal{background:#fff5df;color:#98630a}
+.crm-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.crm-modal{width:min(760px,100%)}
+.workspace-modal-actions{display:flex;justify-content:flex-end;gap:10px;padding-top:12px}
+@media(max-width:720px){.crm-metrics{grid-template-columns:1fr}.crm-form-grid{grid-template-columns:1fr}.crm-filter{width:100%;justify-content:flex-start}.crm-filter select{flex:1}}

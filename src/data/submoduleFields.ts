@@ -57,7 +57,7 @@ export const submoduleFields:Record<string,FieldSpec[]> = {
  employee:area(
   // Identity and onboarding linkage
   f("employee_id","Employee Code"),f("onboarding_reference","Onboarding Reference"),f("offer_reference","Accepted Offer Reference"),f("candidate_reference","Candidate Reference"),
-  f("employee_name","Employee Full Name","text",true),f("first_name","First Name","text",true),f("middle_name","Middle Name"),f("last_name","Last Name","text",true),f("display_name","Display Name"),f("profile_photo","Profile Photo Reference"),
+  f("employee_name","Employee Full Name"),f("first_name","First Name","text",true),f("middle_name","Middle Name"),f("last_name","Last Name","text",true),f("display_name","Display Name"),f("profile_photo","Profile Photo Reference"),
   // Personal information
   f("gender","Gender","select",true,["Female","Male","Other","Prefer Not to Say"]),f("date_of_birth","Date of Birth","date",true),f("blood_group","Blood Group","select",false,["A+","A-","B+","B-","AB+","AB-","O+","O-"]),f("marital_status","Marital Status","select",false,["Single","Married","Divorced","Widowed","Other"]),f("nationality","Nationality"),f("personal_email","Personal Email","email",true),f("work_email","Official Email","email"),f("mobile","Mobile Number","tel",true),f("alternate_mobile","Alternate Mobile","tel"),f("emergency_contact_name","Emergency Contact Name"),f("emergency_contact_relation","Emergency Contact Relationship"),f("emergency_contact_phone","Emergency Contact Number","tel"),
   // Family and address

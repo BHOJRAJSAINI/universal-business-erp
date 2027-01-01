@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { AlertCircle, CheckCircle2, ClipboardList, ExternalLink, FileText, LoaderCircle, Paperclip, Pencil, Plus, RefreshCw, Search, Trash2, X } from "lucide-react";
-import { createTenantDocumentUrl, deleteTenantDocument, uploadTenantDocument, type TenantDocumentScope } from "../lib/storage";
+import { createTenantDocumentUrl, deleteTenantDocument, rollbackTenantDocuments, uploadTenantDocuments, type TenantDocumentScope } from "../lib/storage";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/AuthProvider";
 import type { ModuleItem } from "../data/modules";
@@ -70,11 +70,16 @@ export function ModuleWorkspace({module}:{module:ModuleItem}){
   if(pendingFiles.length){
    setAttachmentBusy(true);
    const scope:TenantDocumentScope={tenantId:workspace.tenant_id,companyId:workspace.company_id,branchId:workspace.branch_id,moduleKey,recordId};
-   const uploaded:StoredAttachment[]=[];
-   for(const file of pendingFiles){if(file.size>10*1024*1024)throw new Error(file.name+" exceeds the 10 MB file limit.");const item=await uploadTenantDocument(file,scope);uploaded.push({...item,uploadedAt:new Date().toISOString()});}
+   const uploadedItems=await uploadTenantDocuments(pendingFiles,scope);
+   const uploaded:StoredAttachment[]=uploadedItems.map(item=>({...item,uploadedAt:new Date().toISOString()}));
    attachments=[...attachments,...uploaded];
-   const {error:attachmentError}=await supabase.from("business_records").update({payload:{...payload,attachments},updated_by:user.id}).eq("id",recordId);
-   if(attachmentError)throw attachmentError;
+   const nextPayload={...(editing?.payload??{}),...payload,attachments};
+   const {error:attachmentError}=await supabase.from("business_records").update({payload:nextPayload,updated_by:user.id}).eq("id",recordId);
+   if(attachmentError){
+    try{await rollbackTenantDocuments(uploaded.map(item=>item.path));}
+    catch{throw new Error("Attachment metadata could not be saved and uploaded files could not be rolled back. Contact an administrator.");}
+    throw attachmentError;
+   }
    setNotice((editing?"Record updated. ":"Record created. ")+uploaded.length+" attachment(s) uploaded securely.");
   }
   setShowForm(false);setPendingFiles([]);await load();

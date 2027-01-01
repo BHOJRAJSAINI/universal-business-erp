@@ -37,9 +37,9 @@ export default{async fetch(request:Request,env:Env):Promise<Response>{const supp
   if(!lead)return applyCors(request,errorResponse("LEAD_NOT_FOUND","The active lead was not found in this company.",id,404),env);
   if(String(lead.payload.consent_to_contact??"").toLowerCase()!=="yes")
    return applyCors(request,errorResponse("CONTACT_CONSENT_REQUIRED","WhatsApp messaging is blocked until the lead's Contact Consent is set to Yes.",id,409),env);
-  const rawPhone=String(lead.payload.phone??"").replace(/\\D/g,"");
+  const rawPhone=String(lead.payload.phone??"").replace(/\D/g,"");
   const phone=rawPhone.length===10?`91${rawPhone}`:rawPhone;
-  if(!/^\\d{10,15}$/.test(phone))return applyCors(request,errorResponse("INVALID_PHONE","The lead must have a valid phone number with country code.",id,400),env);
+  if(!/^\d{10,15}$/.test(phone))return applyCors(request,errorResponse("INVALID_PHONE","The lead must have a valid phone number with country code.",id,400),env);
   const maytapiUrl=`https://api.maytapi.com/api/${encodeURIComponent(env.MAYTAPI_PRODUCT_ID)}/${encodeURIComponent(env.MAYTAPI_PHONE_ID)}/sendMessage`;
   const response=await fetch(maytapiUrl,{method:"POST",headers:{"x-maytapi-key":env.MAYTAPI_TOKEN,"content-type":"application/json","accept":"application/json"},body:JSON.stringify({to_number:phone,type:"text",message}),signal:AbortSignal.timeout(15000)});
   const result=await response.json().catch(()=>({}));

@@ -9,7 +9,7 @@ A production-oriented, multi-company, multi-branch, multi-industry SaaS ERP plat
 - **Relational database:** Supabase PostgreSQL (source of truth).
 - **Database region:** Mumbai, India (`ap-south-1`).
 - **Backend/API:** Cloudflare Workers for privileged business workflows and integrations.
-- **File storage:** Cloudflare R2 for private business documents.
+- **File storage:** Supabase Storage private bucket (`erp-private-documents`) with tenant-scoped RLS policies.
 - **Async processing:** Cloudflare Queues.
 - **Hosting/CDN:** Cloudflare or Vercel.
 
@@ -33,7 +33,7 @@ Use only the publishable key in browser code. Never expose a Supabase secret/ser
 3. Enforce tenant and branch scope in database policies and trusted server-side workflows.
 4. Use deny-by-default role and permission checks.
 5. Keep audit events and numbering allocation server-controlled and transaction-safe.
-6. Keep private documents in private storage and authorize every upload/download.
+6. Keep private documents in the private Supabase Storage bucket; authorize uploads, reads, updates and deletes through tenant membership and document permissions.
 7. Never duplicate authoritative ERP transactions in browser storage or cache systems.
 
 ## Product principles
@@ -66,4 +66,4 @@ Configure the Supabase URL and publishable key from the Supabase project's Conne
 
 ## Provisioning status
 
-The Supabase project `universal-business-erp` has been created in Mumbai. Database schema migrations, Auth provider settings, Cloudflare resources, secrets, and production deployment must be configured and verified separately.
+The Supabase project `universal-business-erp` has been created in Mumbai. Database schema and private document storage are provisioned. Auth provider settings, remaining Cloudflare integrations, secrets, and production deployment must be configured and verified separately.

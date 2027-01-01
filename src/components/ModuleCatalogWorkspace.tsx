@@ -53,7 +53,7 @@ export function ModuleCatalogWorkspace({module}:{module:ModuleItem}){
  const orderWithItems=itemDetailsEnabled;
  const purchaseOrder=module.id==="purchase";
  const hrAssistKind=module.id==="hr"&&["attendance","leave","payroll"].includes(current.id)?current.id as "attendance"|"leave"|"payroll":null;
- const hrSeparationKind=module.id==="hr"&&["resignation","fnf_settlement"].includes(current.id)?current.id as "resignation"|"fnf":null;
+ const hrSeparationKind=module.id==="hr"&&["resignation","fnf_settlement"].includes(current.id)?(current.id==="resignation"?"resignation":"fnf"):null;
  const [itemLines,setItemLines]=useState<OrderItemLine[]>([createEmptyOrderItem()]);
  const registerFields=useMemo(()=>fields.filter(f=>!["name","reference","description","owner","document_date","due_date","amount","status"].includes(f.key)).slice(0,4),[fields]);
  useEffect(()=>{setSubId(subs[0]?.id??"general");setOpen(false);setSearch("");},[module.id]);

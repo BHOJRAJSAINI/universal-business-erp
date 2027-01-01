@@ -81,7 +81,7 @@ export function MasterManagement(){
  const validate=(name:string)=>{if(!name.trim())throw new Error("Master Name is required.");for(const f of fields){const v=form[f.field_key];if(f.is_required&&(v===undefined||v===null||String(v).trim()===""))throw new Error(f.display_label+" is required.");if(f.field_type==="number"||f.field_type==="decimal"){if(v!==""&&v!==undefined&&(!Number.isFinite(Number(v))||Number(v)<0))throw new Error(f.display_label+" must be a valid non-negative number.");}if(f.field_type==="email"&&v&& !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v)))throw new Error("Enter a valid "+f.display_label+".");if(f.field_type==="url"&&v){try{new URL(String(v));}catch{throw new Error("Enter a valid URL for "+f.display_label+".");}}}};
  const save=async(e:FormEvent)=>{e.preventDefault();if(!supabase||!workspace||!selected||!user)return;setSaving(true);setError("");setNotice("");
   try{
-   const name=str(form.master_name??form.display_name??"").trim()||str(form["__master_name"]??"").trim()||str((document.getElementById("master-record-name") as HTMLInputElement|null)?.value??"").trim();
+   const name=str((document.getElementById("master-record-name") as HTMLInputElement|null)?.value??"").trim();
    validate(name);
    const values:Record<string,unknown>={};for(const f of fields)values[f.field_key]=form[f.field_key]??null;
    const companyId=selected.scope_level==="tenant"?null:workspace.company_id;const branchId=selected.scope_level==="branch"?workspace.branch_id:null;

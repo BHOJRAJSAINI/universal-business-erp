@@ -107,3 +107,30 @@
 .catalog-fields input:focus,.catalog-fields select:focus,.catalog-fields textarea:focus{border-color:#8a80ed;box-shadow:0 0 0 3px #786ce81a}
 .catalog-fields label:has(textarea){grid-column:1/-1}
 @media(max-width:650px){.catalog-fields{grid-template-columns:1fr}.catalog-fields label:has(textarea){grid-column:auto}.catalog-form{padding:17px}}
+
+/* Sales transaction workspace: itemized forms and financial summary */
+.sales-document-modal{width:min(1080px,97vw);max-height:92vh;overflow:auto}
+.sales-form-grid,.sales-payment-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:8px 0 18px}
+.sales-form-grid label,.sales-payment-fields label,.sales-notes,.sales-form-footer>label{display:flex;flex-direction:column;gap:6px;font-size:10px;font-weight:650;color:#65667a}
+.sales-form-grid input,.sales-form-grid select,.sales-payment-fields input,.sales-payment-fields select,.sales-payment-fields textarea,.sales-notes textarea,.sales-form-footer select{width:100%;min-height:38px;padding:9px 10px;border:1px solid #e5e6ee;border-radius:7px;background:#fff;color:#3e3f54;font-size:11px;outline:none}
+.sales-form-grid input:focus,.sales-form-grid select:focus,.sales-payment-fields input:focus,.sales-payment-fields select:focus,.sales-notes textarea:focus{border-color:#8a80ed;box-shadow:0 0 0 3px #786ce81a}
+.sales-lines-section{border:1px solid #ececf3;border-radius:10px;padding:14px;margin:10px 0 16px;background:#fcfcff}
+.sales-lines-heading,.sales-line-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sales-lines-heading>div{display:flex;flex-direction:column;gap:4px}
+.sales-lines-heading strong{font-size:12px;color:#414258}.sales-lines-heading small{font-size:10px;color:#898a9e}
+.sales-line-card{background:white;border:1px solid #e9eaf1;border-radius:9px;padding:12px;margin-top:11px}
+.sales-line-top{margin-bottom:10px}.sales-line-top strong{font-size:10px;color:#696a80}.sales-line-top button{border:0;background:#fff0f0;color:#c25b65;border-radius:6px;padding:6px;cursor:pointer}.sales-line-top button:disabled{opacity:.35;cursor:not-allowed}
+.sales-line-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.sales-line-grid label{display:flex;flex-direction:column;gap:5px;font-size:9px;font-weight:650;color:#77788d}
+.sales-line-grid input,.sales-line-grid select{width:100%;min-width:0;min-height:35px;padding:8px;border:1px solid #e6e7ef;border-radius:6px;background:#fff;color:#45465c;font-size:10px}
+.sales-line-total{display:flex;justify-content:flex-end;gap:16px;flex-wrap:wrap;padding-top:10px;margin-top:10px;border-top:1px dashed #e5e5ee;font-size:10px;color:#85869a}
+.sales-line-total strong{color:#4c4b69}
+.sales-totals-panel{width:min(420px,100%);margin:0 0 16px auto;padding:13px 15px;border:1px solid #e9e8f4;border-radius:9px;background:#f9f8ff}
+.sales-totals-panel>div{display:flex;align-items:center;justify-content:space-between;padding:5px 0;font-size:10px;color:#77788d}
+.sales-totals-panel strong{font-variant-numeric:tabular-nums;color:#45465b}
+.sales-totals-panel .sales-grand-total{border-top:1px solid #e5e2f8;margin-top:6px;padding-top:11px;font-size:12px;color:#49466d}
+.sales-grand-total span{display:flex;align-items:center;gap:7px;font-weight:700}.sales-grand-total strong{font-size:17px;color:#6258ce}
+.sales-notes{margin:8px 0 15px}.sales-form-footer{display:flex;align-items:end;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid #eeeef4}
+.sales-form-footer>label{width:min(220px,45%)}
+@media(max-width:760px){.sales-form-grid,.sales-payment-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.sales-line-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sales-form-footer{align-items:stretch;flex-direction:column}.sales-form-footer>label{width:100%}.sales-form-footer .workspace-modal-actions{justify-content:flex-end}}
+@media(max-width:460px){.sales-form-grid,.sales-payment-fields,.sales-line-grid{grid-template-columns:1fr}.sales-lines-section{padding:9px}.sales-line-total{justify-content:flex-start;gap:9px}}

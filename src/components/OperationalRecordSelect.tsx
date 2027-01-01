@@ -16,7 +16,7 @@ const recordSources:Record<string,RecordSource> = {
  project:{module:"projects",entity:"project",nameKeys:["name","project_name"]},
  recruitment:{module:"hr",entity:"recruitment",nameKeys:["job_title","name"],eligible:p=>String(p.approval_status).toLowerCase()==="approved"},
  candidate:{module:"hr",entity:"candidate",nameKeys:["candidate_name","name"],eligible:p=>["shortlisted","selected","interview"].some(s=>[String(p.candidate_status||"").toLowerCase(),String(p.pipeline_stage||"").toLowerCase(),String(p.screening_status||"").toLowerCase()].includes(s))},
- interview:{module:"hr",entity:"interview",nameKeys:["interview_title","name"],eligible:p=>["selected","recommended","strong hire","hire"].includes(String(p.decision_status||p.recommendation||"").toLowerCase())},
+ interview:{module:"hr",entity:"interview",nameKeys:["interview_title","name"],eligible:p=>["selected","recommended","strong hire","hire","hire with conditions"].some(s=>[String(p.decision_status||"").toLowerCase(),String(p.recommendation||"").toLowerCase()].includes(s))},
  offer:{module:"hr",entity:"offer",nameKeys:["offer_title","name"],eligible:p=>String(p.approval_status).toLowerCase()==="approved"&&String(p.offer_status).toLowerCase()==="accepted"},
  onboarding:{module:"hr",entity:"onboarding",nameKeys:["employee_name","name"],eligible:p=>String(p.onboarding_status).toLowerCase()==="completed"&&String(p.documents_verified).toLowerCase()==="yes"},
  resignation:{module:"hr",entity:"resignation",nameKeys:["employee","name"],eligible:p=>["accepted","notice period"].includes(String(p.resignation_status).toLowerCase())&&Boolean(p.approved_last_working_day)},

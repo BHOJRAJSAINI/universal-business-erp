@@ -11,8 +11,8 @@ export function DashboardOverview(){
  const load=useCallback(async()=>{if(!supabase||!user){setLoading(false);return;}const client=supabase;setLoading(true);setError("");try{
   const {data:m,error:me}=await client.from("tenant_memberships").select("tenant_id").eq("user_id",user.id).eq("status","active").limit(1).maybeSingle();if(me)throw me;if(!m){setSnapshot(null);return;}
   const {data:c,error:ce}=await client.from("companies").select("id,display_name").eq("tenant_id",m.tenant_id).eq("status","active").limit(1).maybeSingle();if(ce)throw ce;if(!c){setSnapshot(null);return;}
-  const base=()=>supabase.from("business_records").select("id",{count:"exact",head:true}).eq("tenant_id",m.tenant_id).eq("company_id",c.id);
-  const [all,active,crm,sales,recent]=await Promise.all([base(),base().eq("status","active"),base().eq("module_key","crm"),base().eq("module_key","sales"),supabase.from("business_records").select("id,record_code,module_key,payload,status,updated_at").eq("tenant_id",m.tenant_id).eq("company_id",c.id).order("updated_at",{ascending:false}).limit(8)]);
+  const base=()=>client.from("business_records").select("id",{count:"exact",head:true}).eq("tenant_id",m.tenant_id).eq("company_id",c.id);
+  const [all,active,crm,sales,recent]=await Promise.all([base(),base().eq("status","active"),base().eq("module_key","crm"),base().eq("module_key","sales"),client.from("business_records").select("id,record_code,module_key,payload,status,updated_at").eq("tenant_id",m.tenant_id).eq("company_id",c.id).order("updated_at",{ascending:false}).limit(8)]);
   for(const r of [all,active,crm,sales])if(r.error)throw r.error;if(recent.error)throw recent.error;
   setSnapshot({company:c.display_name,total:all.count??0,active:active.count??0,crm:crm.count??0,sales:sales.count??0,recent:(recent.data??[]) as RecentRecord[]});
  }catch(e){setError(e instanceof Error?e.message:"Unable to load live dashboard data.");}finally{setLoading(false);}},[user]);

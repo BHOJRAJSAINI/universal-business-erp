@@ -245,3 +245,47 @@ begin
 end $$;
 drop trigger if exists master_records_audit_trg on public.master_records;
 create trigger master_records_audit_trg after insert or update or delete on public.master_records for each row execute function public.audit_master_record_change();
+
+-- Enforce tenant-consistent references in addition to ordinary UUID foreign keys.
+create unique index if not exists master_definitions_tenant_id_uidx on public.master_definitions(tenant_id,id);
+create unique index if not exists master_records_tenant_id_uidx on public.master_records(tenant_id,id);
+do $$ begin
+ if not exists(select 1 from pg_constraint where conname='master_records_company_tenant_fk') then
+  alter table public.master_records add constraint master_records_company_tenant_fk
+   foreign key(tenant_id,company_id) references public.companies(tenant_id,id);
+ end if;
+ if not exists(select 1 from pg_constraint where conname='master_records_branch_scope_fk') then
+  alter table public.master_records add constraint master_records_branch_scope_fk
+   foreign key(tenant_id,company_id,branch_id) references public.branches(tenant_id,company_id,id);
+ end if;
+ if not exists(select 1 from pg_constraint where conname='master_records_parent_tenant_fk') then
+  alter table public.master_records add constraint master_records_parent_tenant_fk
+   foreign key(tenant_id,parent_record_id) references public.master_records(tenant_id,id);
+ end if;
+ if not exists(select 1 from pg_constraint where conname='master_fields_reference_tenant_fk') then
+  alter table public.master_fields add constraint master_fields_reference_tenant_fk
+   foreign key(tenant_id,reference_definition_id) references public.master_definitions(tenant_id,id);
+ end if;
+ if not exists(select 1 from pg_constraint where conname='master_relationship_source_tenant_fk') then
+  alter table public.master_relationships add constraint master_relationship_source_tenant_fk
+   foreign key(tenant_id,source_record_id) references public.master_records(tenant_id,id);
+ end if;
+ if not exists(select 1 from pg_constraint where conname='master_relationship_target_tenant_fk') then
+  alter table public.master_relationships add constraint master_relationship_target_tenant_fk
+   foreign key(tenant_id,target_record_id) references public.master_records(tenant_id,id);
+ end if;
+ if not exists(select 1 from pg_constraint where conname='master_approvals_record_tenant_fk') then
+  alter table public.master_approvals add constraint master_approvals_record_tenant_fk
+   foreign key(tenant_id,record_id) references public.master_records(tenant_id,id);
+ end if;
+end $$;
+
+create or replace function public.touch_master_updated_at()
+returns trigger language plpgsql set search_path=public,pg_temp as $$
+begin new.updated_at=now(); return new; end $$;
+do $$ declare t text; begin
+ foreach t in array array['master_module_registry','master_definitions','master_fields','master_records','master_numbering_series'] loop
+  execute format('drop trigger if exists %I on public.%I',t||'_touch_updated_at',t);
+  execute format('create trigger %I before update on public.%I for each row execute function public.touch_master_updated_at()',t||'_touch_updated_at',t);
+ end loop;
+end $$;

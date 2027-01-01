@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { AlertCircle, CheckCircle2, ClipboardList, Copy, Download, FileUp, LoaderCircle, Plus, RefreshCw, Search, Pencil, Archive, RotateCcw, Power, X } from "lucide-react";
 import { useAuth } from "../auth/AuthProvider";
 import { supabase } from "../lib/supabase";
+import { STANDARD_MASTER_SEEDS } from "../data/standardMasterSeeds";
 
 type ModuleDefinition = { module_key:string; module_name:string; sort_order:number };
 type Definition = { id:string; group_key:string; module_key:string; definition_key:string; definition_name:string; code_prefix:string; field_schema:FieldSpec[]; supports_hierarchy:boolean; sort_order:number };
@@ -23,6 +24,7 @@ export function MasterManagement() {
  const [search,setSearch]=useState("");
  const [loading,setLoading]=useState(true);
  const [saving,setSaving]=useState(false);
+ const [seeding,setSeeding]=useState(false);
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
  const [showForm,setShowForm]=useState(false);
@@ -61,6 +63,36 @@ export function MasterManagement() {
  const pageRows=filtered.slice((page-1)*pageSize,page*pageSize);
  useEffect(()=>setPage(1),[moduleFilter,definitionFilter,statusFilter,search]);
 
+ const seedStandardMasters=async()=>{
+  if(!supabase||!user||!workspace)return;
+  setSeeding(true);setError("");setNotice("");
+  try{
+   const definitionByKey=new Map(definitions.map(d=>[d.definition_key,d]));
+   const existingNames=new Set(rows.filter(r=>r.status!=="archived").map(r=>r.definition_id+"|"+r.master_name.trim().toLowerCase()));
+   const pending=STANDARD_MASTER_SEEDS.filter(seed=>{
+    const def=definitionByKey.get(seed.definitionKey);
+    return !!def&&!existingNames.has(def.id+"|"+seed.name.trim().toLowerCase());
+   });
+   const inserts:Record<string,unknown>[]=[];
+   for(const seed of pending){
+    const def=definitionByKey.get(seed.definitionKey);
+    if(!def)continue;
+    const {data:code,error:codeError}=await supabase.rpc("next_document_number",{p_tenant_id:workspace.tenant_id,p_company_id:workspace.company_id,p_branch_id:workspace.branch_id,p_document_type:("MASTER_"+def.definition_key).toUpperCase(),p_prefix:(def.code_prefix||"MST")+"-",p_padding:5});
+    if(codeError)throw codeError;
+    const customValues:Record<string,unknown>={...(seed.customValues||{}),short_code:seed.shortCode||null};
+    inserts.push({tenant_id:workspace.tenant_id,company_id:workspace.company_id,branch_id:workspace.branch_id,definition_id:def.id,master_code:code,master_name:seed.name,display_name:seed.name,description:seed.description||"Standard reference value. Review company-specific applicability before use.",custom_values:customValues,status:"active",approval_status:"not_required",created_by:user.id,updated_by:user.id});
+    existingNames.add(def.id+"|"+seed.name.trim().toLowerCase());
+   }
+   if(!inserts.length){setNotice("Standard master data is already present. No duplicate records were created.");return;}
+   const {data:created,error:insertError}=await supabase.from("master_records").insert(inserts).select("id,master_code,master_name,definition_id");
+   if(insertError)throw insertError;
+   const audits=(created??[]).map((r:any)=>({tenant_id:workspace.tenant_id,company_id:workspace.company_id,master_record_id:r.id,action:"created",new_values:{master_code:r.master_code,master_name:r.master_name,source:"standard_master_seed"},changed_by:user.id}));
+   if(audits.length){const {error:auditError}=await supabase.from("master_audit_logs").insert(audits);if(auditError)throw auditError;}
+   setNotice((created??[]).length+" standard master records created. Existing records were preserved; duplicates were skipped.");
+   await load();
+  }catch(e){setError(e instanceof Error?e.message:"Unable to create standard master data. Refresh and retry; existing records are preserved.");}
+  finally{setSeeding(false);}
+ };
  const startNew=()=>{if(!selectedDefinition){setError("Select a master category first.");return;}setEditing(null);setForm({name:"",display_name:"",short_code:"",description:"",parent_master_id:"",effective_start_date:"",effective_end_date:"",sort_order:"0"});setError("");setNotice("");setShowForm(true);};
  const startEdit=(row:MasterRow)=>{setEditing(row);setDefinitionFilter(row.definition_id);setForm({name:row.master_name,display_name:value(row.display_name),short_code:value(row.custom_values?.short_code),description:value(row.description),parent_master_id:value(row.parent_master_id),effective_start_date:value(row.effective_start_date),effective_end_date:value(row.effective_end_date),sort_order:value(row.sort_order??0),...Object.fromEntries(Object.entries(row.custom_values??{}).map(([k,v])=>[k,value(v)]))});setError("");setNotice("");setShowForm(true);};
  const definitionRows=selectedDefinition?rows.filter(r=>r.definition_id===selectedDefinition.id&&r.status!=="archived"):[];
@@ -114,7 +146,7 @@ export function MasterManagement() {
 
  const countActive=rows.filter(r=>r.status==="active").length;
  return <section className="workspace-card">
-  <div className="workspace-toolbar"><div><span className="workspace-eyebrow">CENTRALIZED MASTER DATA PLATFORM</span><h2>Master Management</h2><p>{workspace?.company_name??"Company workspace"} · {definitions.length} master definitions · {rows.length} records</p></div><div className="master-toolbar-actions"><button className="button button-light" onClick={exportCsv} disabled={!filtered.length}><Download size={15}/> Export CSV</button><button className="button button-primary" onClick={startNew} disabled={!selectedDefinition}><Plus size={16}/> Add Master</button></div></div>
+  <div className="workspace-toolbar"><div><span className="workspace-eyebrow">CENTRALIZED MASTER DATA PLATFORM</span><h2>Master Management</h2><p>{workspace?.company_name??"Company workspace"} · {definitions.length} master definitions · {rows.length} records</p></div><div className="master-toolbar-actions"><button className="button button-light" onClick={()=>void seedStandardMasters()} disabled={seeding||loading||!workspace}><ClipboardList size={15}/>{seeding?"Creating standard data…":"Create Standard Masters"}</button><button className="button button-light" onClick={exportCsv} disabled={!filtered.length}><Download size={15}/> Export CSV</button><button className="button button-primary" onClick={startNew} disabled={!selectedDefinition}><Plus size={16}/> Add Master</button></div></div>
   <div className="master-kpi-grid"><div><strong>{definitions.length}</strong><span>Master Definitions</span></div><div><strong>{rows.length}</strong><span>Total Records</span></div><div><strong>{countActive}</strong><span>Active Records</span></div><div><strong>{rows.filter(r=>r.status==="inactive").length}</strong><span>Inactive Records</span></div></div>
   {notice&&<div className="workspace-success"><CheckCircle2 size={16}/>{notice}</div>}{error&&<div className="workspace-error"><AlertCircle size={16}/>{error}</div>}
   <div className="master-engine-layout">

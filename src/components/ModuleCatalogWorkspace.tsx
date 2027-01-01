@@ -84,6 +84,22 @@ export function ModuleCatalogWorkspace({module}:{module:ModuleItem}){
    if(current.id==="customer"&&!str(payload.name).trim())payload.name=str(payload.legal_name)||str(payload.trade_name);
    if(current.id==="supplier"&&!str(payload.name).trim())payload.name=str(payload.legal_name)||str(payload.trade_name);
    if(current.id==="item"&&!str(payload.name).trim())payload.name=str(payload.item_name)||str(payload.sku);
+   if(module.id==="hr"&&current.id==="offer"){
+    const offerDate=Date.parse(String(payload.offer_date)+"T00:00:00Z"),expiryDate=Date.parse(String(payload.offer_expiry)+"T00:00:00Z"),joiningDate=Date.parse(String(payload.proposed_joining_date)+"T00:00:00Z");
+    if(!Number.isFinite(offerDate)||!Number.isFinite(expiryDate)||!Number.isFinite(joiningDate))throw new Error("Offer date, expiry date and proposed joining date are required.");
+    if(expiryDate<offerDate)throw new Error("Offer expiry date must be on or after the offer date.");
+    if(joiningDate<offerDate)throw new Error("Proposed joining date cannot be before the offer date.");
+    if(!(Number(payload.annual_ctc)>0))throw new Error("Annual CTC must be greater than zero.");
+    const ctcParts=["fixed_ctc","variable_ctc","performance_bonus","joining_bonus","retention_bonus","other_allowances"].reduce((sum,key)=>sum+(Number(payload[key])||0),0);
+    if(ctcParts>0&&ctcParts>Number(payload.annual_ctc))throw new Error("The compensation breakup cannot exceed Annual CTC.");
+    const issueStages=["Ready to Send","Sent","Viewed","Accepted","Accepted with Changes"];
+    if(issueStages.includes(str(payload.offer_status))&&payload.approval_status!=="Approved")throw new Error("Offer must receive approval before it can be issued or accepted.");
+    if(["Sent","Viewed","Accepted","Accepted with Changes"].includes(str(payload.offer_status))&&!payload.sent_date)throw new Error("Offer sent date is required before marking the offer Sent or beyond.");
+    if(["Accepted","Accepted with Changes"].includes(str(payload.offer_status))&&(!payload.acceptance_date||!["Accepted","Accepted with Changes"].includes(str(payload.candidate_response))))throw new Error("Record the candidate's acceptance response and acceptance date.");
+    if(payload.offer_status==="Declined"&&!str(payload.decline_reason).trim())throw new Error("Decline reason is required.");
+    if(payload.offer_status==="Withdrawn"&&!str(payload.withdrawal_reason).trim())throw new Error("Withdrawal reason is required.");
+    if(payload.approval_status==="Approved"&&(!str(payload.approved_by).trim()||!payload.final_approval_date))throw new Error("Approver name and final approval date are required for an approved offer.");
+   }
    if(module.id==="hr"&&current.id==="attendance"){
     const toMinutes=(value:unknown)=>{const raw=str(value);if(!/^\d{2}:\d{2}$/.test(raw))return null;const [h,m]=raw.split(":").map(Number);return h<24&&m<60?h*60+m:null;};
     if(payload.check_in&&payload.check_out){const start=toMinutes(payload.check_in),end=toMinutes(payload.check_out);if(start===null||end===null||end<=start)throw new Error("Enter a valid check-in and a later check-out time.");const breakMinutes=Number(payload.break_minutes)||0;if(breakMinutes<0||breakMinutes>=end-start)throw new Error("Break duration must be less than the shift duration.");payload.total_hours=((end-start-breakMinutes)/60).toFixed(2);}

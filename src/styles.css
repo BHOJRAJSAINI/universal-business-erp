@@ -158,3 +158,18 @@
 .purchase-form-footer>label{width:min(220px,45%)}
 @media(max-width:760px){.purchase-form-grid,.purchase-payment-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.purchase-line-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.purchase-form-footer{align-items:stretch;flex-direction:column}.purchase-form-footer>label{width:100%}.purchase-form-footer .workspace-modal-actions{justify-content:flex-end}}
 @media(max-width:460px){.purchase-form-grid,.purchase-payment-fields,.purchase-line-grid{grid-template-columns:1fr}.purchase-lines-section{padding:9px}.purchase-line-total{justify-content:flex-start;gap:9px}}
+
+/* Inventory and stock control */
+.inventory-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.inventory-kpis>div{display:flex;flex-direction:column;gap:5px;padding:12px 14px;border:1px solid #e9eaf2;border-radius:9px;background:linear-gradient(135deg,#fff,#f9f9ff)}
+.inventory-kpis span{font-size:10px;color:#85869a;font-weight:650}.inventory-kpis strong{font-size:21px;color:#41425b;font-variant-numeric:tabular-nums}
+.inventory-modal{width:min(900px,96vw);max-height:90vh;overflow:auto}
+.inventory-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0 18px}
+.inventory-form-grid label{display:flex;flex-direction:column;gap:6px;font-size:10px;font-weight:650;color:#65667a}
+.inventory-form-grid input,.inventory-form-grid select{width:100%;min-width:0;min-height:38px;padding:9px 10px;border:1px solid #e5e6ee;border-radius:7px;background:#fff;color:#3e3f54;font-size:11px}
+.inventory-form-grid input:focus,.inventory-form-grid select:focus{outline:none;border-color:#8a80ed;box-shadow:0 0 0 3px #786ce81a}
+.inventory-form-grid .inventory-check{flex-direction:row;align-items:center;gap:8px;padding:9px;border:1px solid #ececf3;border-radius:7px}
+.inventory-form-grid .inventory-check input{width:15px;min-height:15px}
+.inventory-available{align-self:end;padding:10px;border-radius:7px;background:#f1f0ff;color:#666681;font-size:11px}.inventory-available strong{color:#5146ba}
+@media(max-width:760px){.inventory-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.inventory-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:460px){.inventory-form-grid{grid-template-columns:1fr}}

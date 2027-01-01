@@ -5,6 +5,7 @@ import "./ItemDetailsTable.css";
 
 export type OrderItemLine = {
   item_name: string;
+  item_record_id?: string;
   item_code: string;
   description: string;
   quantity: string;
@@ -23,7 +24,7 @@ const money = (value: number) => value.toLocaleString("en-IN", {
   minimumFractionDigits: 2, maximumFractionDigits: 2,
 });
 
-type ItemMasterOption = { name:string; code:string; unit:string; salesRate:string; purchaseRate:string; taxRate:string };
+type ItemMasterOption = { id:string; name:string; code:string; unit:string; salesRate:string; purchaseRate:string; taxRate:string };
 
 export function ItemDetailsTable({
   value, onChange, purchase, tenantId, companyId,
@@ -42,11 +43,11 @@ export function ItemDetailsTable({
       if (!supabase || !tenantId || !companyId) { setCatalog([]); return; }
       setCatalogLoading(true);
       try {
-        const { data, error } = await supabase.from("business_records").select("record_code,payload").eq("tenant_id",tenantId).eq("company_id",companyId).eq("module_key","inventory").eq("entity_type","item").eq("status","active").order("updated_at",{ascending:false}).limit(500);
+        const { data, error } = await supabase.from("business_records").select("id,record_code,payload").eq("tenant_id",tenantId).eq("company_id",companyId).eq("module_key","inventory").eq("entity_type","item").eq("status","active").order("updated_at",{ascending:false}).limit(500);
         if (error) throw error;
         const options = (data ?? []).map((row:any) => {
           const p = (row.payload ?? {}) as Record<string,unknown>;
-          return { name:String(p.name || p.item_name || p.product_name || p.sku || row.record_code), code:String(p.sku || row.record_code), unit:String(p.unit || p.sales_unit || p.purchase_unit || "Nos"), salesRate:String(p.sales_rate ?? p.mrp ?? "0"), purchaseRate:String(p.purchase_rate ?? "0"), taxRate:String(p.tax_rate ?? "0") };
+          return { id:String(row.id), name:String(p.name || p.item_name || p.product_name || p.sku || row.record_code), code:String(p.sku || row.record_code), unit:String(p.unit || p.sales_unit || p.purchase_unit || "Nos"), salesRate:String(p.sales_rate ?? p.mrp ?? "0"), purchaseRate:String(p.purchase_rate ?? "0"), taxRate:String(p.tax_rate ?? "0") };
         });
         if (active) setCatalog(options);
       } catch { if (active) setCatalog([]); }
@@ -57,7 +58,7 @@ export function ItemDetailsTable({
   },[tenantId,companyId]);
   const chooseCatalogItem = (index:number, name:string) => {
     const match = catalog.find(item => item.name.toLowerCase() === name.trim().toLowerCase() || item.code.toLowerCase() === name.trim().toLowerCase());
-    onChange(value.map((line,i) => i === index ? { ...line, item_name:name, ...(match ? { item_code:match.code, unit:match.unit, rate:purchase ? match.purchaseRate : match.salesRate, tax_percent:match.taxRate } : {}) } : line));
+    onChange(value.map((line,i) => i === index ? { ...line, item_name:name, item_record_id:match?.id, ...(match ? { item_code:match.code, unit:match.unit, rate:purchase ? match.purchaseRate : match.salesRate, tax_percent:match.taxRate } : {}) } : line));
   };
   const update = (index: number, key: keyof OrderItemLine, next: string) =>
     onChange(value.map((line, i) => i === index ? { ...line, [key]: next } : line));

@@ -89,6 +89,9 @@ create table if not exists public.master_records (
   unique (tenant_id, definition_id, master_code),
   check (effective_end_date is null or effective_start_date is null or effective_end_date >= effective_start_date)
 );
+create unique index if not exists master_records_code_scope_uidx on public.master_records
+  (tenant_id, definition_id, coalesce(company_id,'00000000-0000-0000-0000-000000000000'::uuid),
+   coalesce(branch_id,'00000000-0000-0000-0000-000000000000'::uuid), master_code);
 create index if not exists master_records_scope_idx on public.master_records(tenant_id, definition_id, company_id, branch_id, status);
 create index if not exists master_records_name_search_idx on public.master_records using gin (to_tsvector('simple', master_name || ' ' || coalesce(master_code,'')));
 create unique index if not exists master_records_name_scope_uidx on public.master_records

@@ -6,6 +6,7 @@ import type { ModuleItem } from "../data/modules";
 import { fieldsFor,submodulesFor,type FieldSpec } from "../data/moduleCatalog";
 import { InventoryLedgerPanel } from "./InventoryLedgerPanel";
 import { AccountingFinancePanel } from "./AccountingFinancePanel";
+import { GstTaxationPanel } from "./GstTaxationPanel";
 import { ItemDetailsTable, createEmptyOrderItem, type OrderItemLine } from "./ItemDetailsTable";
 import { MasterLookupSelect } from "./MasterLookupSelect";
 import { OperationalRecordSelect } from "./OperationalRecordSelect";
@@ -114,6 +115,7 @@ export function ModuleCatalogWorkspace({module}:{module:ModuleItem}){
   return <label key={f.key}>{f.label}{f.required?" *":""}{f.kind==="textarea"?<textarea rows={3} required={f.required} value={form[f.key]??""} placeholder={f.placeholder} onChange={e=>setForm(v=>({...v,[f.key]:e.target.value}))}/>:f.kind==="select"?<select required={f.required} value={form[f.key]??""} onChange={e=>setForm(v=>({...v,[f.key]:e.target.value}))}><option value="">Select {f.label}</option>{(f.options??[]).map(o=><option key={o}>{o}</option>)}</select>:<input required={f.required} type={f.kind??"text"} step={f.step} value={form[f.key]??""} placeholder={f.placeholder} onChange={e=>setForm(v=>({...v,[f.key]:e.target.value}))}/>}</label>;
  };
  if(module.id==="finance") return <AccountingFinancePanel/>;
+ if(module.id==="gst") return <GstTaxationPanel/>;
  return <section className="workspace-card module-catalog-workspace">
   <div className="workspace-toolbar"><div><span className="workspace-eyebrow">{module.name.toUpperCase()}</span><h2>{current.name} Register</h2><p>{workspace?.company_name??"Company workspace"} · {rows.length} records · Dedicated submodule register</p></div><button className="button button-primary" onClick={openNew}><Plus size={16}/> Add {current.name.replace(/s$/,"")}</button></div>
   {module.id==="inventory"&&<InventoryLedgerPanel/>}

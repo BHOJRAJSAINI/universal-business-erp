@@ -11,6 +11,7 @@ import { MasterLookupSelect } from "./MasterLookupSelect";
 import { OperationalRecordSelect } from "./OperationalRecordSelect";
 import { HRWorkflowAssist } from "./HRWorkflowAssist";
 import { HRSeparationAssist } from "./HRSeparationAssist";
+import { FinanceFnfApprovalPanel } from "./FinanceFnfApprovalPanel";
 
 type Row={id:string;record_code:string;payload:Record<string,unknown>;status:string;updated_at:string};
 type Workspace={tenant_id:string;company_id:string;branch_id:string|null;company_name:string};
@@ -162,7 +163,7 @@ export function ModuleCatalogWorkspace({module}:{module:ModuleItem}){
   if(definitionKey&&workspace)return <MasterLookupSelect key={f.key} definitionKey={definitionKey} tenantId={workspace.tenant_id} companyId={workspace.company_id} label={f.label} required={f.required} value={form[f.key]??""} onChange={next=>setForm(v=>({...v,[f.key]:next}))}/>;
   return <label key={f.key}>{f.label}{f.required?" *":""}{f.kind==="textarea"?<textarea rows={3} required={f.required} value={form[f.key]??""} placeholder={f.placeholder} onChange={e=>setForm(v=>({...v,[f.key]:e.target.value}))}/>:f.kind==="select"?<select required={f.required} value={form[f.key]??""} onChange={e=>setForm(v=>({...v,[f.key]:e.target.value}))}><option value="">Select {f.label}</option>{(f.options??[]).map(o=><option key={o}>{o}</option>)}</select>:<input required={f.required} type={f.kind??"text"} step={f.step} value={form[f.key]??""} placeholder={f.placeholder} onChange={e=>setForm(v=>({...v,[f.key]:e.target.value}))}/>}</label>;
  };
- if(module.id==="finance") return <AccountingFinancePanel/>;
+ if(module.id==="finance") return <><AccountingFinancePanel/><FinanceFnfApprovalPanel/></>;
  return <section className="workspace-card module-catalog-workspace">
   <div className="workspace-toolbar"><div><span className="workspace-eyebrow">{module.name.toUpperCase()}</span><h2>{current.name} Register</h2><p>{workspace?.company_name??"Company workspace"} · {rows.length} records · Dedicated submodule register</p></div><button className="button button-primary" onClick={openNew}><Plus size={16}/> Add {current.name.replace(/s$/,"")}</button></div>
   {module.id==="inventory"&&<InventoryLedgerPanel/>}

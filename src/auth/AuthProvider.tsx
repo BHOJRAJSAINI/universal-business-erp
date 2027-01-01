@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import type { User } from "@supabase/supabase-js";
 import { supabase, supabaseMissingConfig } from "../lib/supabase";
 type ERPUser = { id: string; email?: string; displayName?: string };
-type AuthContextValue = { user: ERPUser | null; loading: boolean; configured: boolean; signIn: (email: string, password: string) => Promise<void>; resetPassword: (email: string) => Promise<void>; logOut: () => Promise<void> };
+type AuthContextValue = { user: ERPUser | null; loading: boolean; configured: boolean; signIn: (email: string, password: string) => Promise<void>; signUp: (email: string, password: string, fullName: string) => Promise<boolean>; resetPassword: (email: string) => Promise<void>; logOut: () => Promise<void> };
 const AuthContext = createContext<AuthContextValue | null>(null);
 const mapUser = (user: User | null): ERPUser | null => user ? ({ id: user.id, email: user.email ?? undefined, displayName: (user.user_metadata?.full_name as string | undefined) ?? (user.user_metadata?.name as string | undefined) }) : null;
 export function AuthProvider({ children }: { children: ReactNode }) {

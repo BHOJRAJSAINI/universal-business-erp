@@ -1,5 +1,5 @@
 import { useCallback,useEffect,useMemo,useState,type FormEvent } from "react";
-import { AlertCircle,CheckCircle2,ClipboardList,LoaderCircle,Pencil,Plus,RefreshCw,Search,Trash2 } from "lucide-react";
+import { AlertCircle,CheckCircle2,ClipboardList,Download,FileText,LoaderCircle,Pencil,Plus,RefreshCw,Search,Trash2,X } from "lucide-react";
 import { useAuth } from "../auth/AuthProvider";
 import { supabase } from "../lib/supabase";
 import type { ModuleItem } from "../data/modules";
@@ -12,6 +12,9 @@ import { OperationalRecordSelect } from "./OperationalRecordSelect";
 
 type Row={id:string;record_code:string;payload:Record<string,unknown>;status:string;updated_at:string};
 type Workspace={tenant_id:string;company_id:string;branch_id:string|null;company_name:string};
+type RecordAttachment={path:string;name:string;size:number;mime_type:string;uploaded_at:string};
+const DOCUMENT_BUCKET="erp-private-documents";
+const DOCUMENT_MIME_TYPES=["application/pdf","image/jpeg","image/png","image/webp","image/heic","text/plain","text/csv","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","application/vnd.ms-excel","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/msword"];
 const str=(v:unknown)=>v==null?"":String(v);
 const blank=(fields:FieldSpec[])=>Object.fromEntries(fields.map(f=>[f.key,""])) as Record<string,string>;
 const masterLookupKeys:Record<string,string>={
@@ -41,6 +44,7 @@ export function ModuleCatalogWorkspace({module}:{module:ModuleItem}){
  const [workspace,setWorkspace]=useState<Workspace|null>(null);const [rows,setRows]=useState<Row[]>([]);
  const [loading,setLoading]=useState(true);const [saving,setSaving]=useState(false);const [search,setSearch]=useState("");
  const [error,setError]=useState("");const [notice,setNotice]=useState("");const [open,setOpen]=useState(false);const [editing,setEditing]=useState<Row|null>(null);
+ const [attachments,setAttachments]=useState<RecordAttachment[]>([]);const [pendingFiles,setPendingFiles]=useState<File[]>([]);const [removedAttachments,setRemovedAttachments]=useState<string[]>([]);
  const fields=useMemo(()=>fieldsFor(current.profile,current.id).filter(f=>!(module.id==="sales"&&current.id==="sales_order"&&["item_summary","quantity","discount","tax_amount","grand_total"].includes(f.key))&&!(module.id==="purchase"&&current.id==="purchase_order"&&["items","quantity"].includes(f.key))).map(f=>f.key==="name"&&["customer","supplier","item","employee"].includes(current.id)?{...f,label:({customer:"Customer Display Name",supplier:"Supplier Display Name",item:"Item / Product Name",employee:"Employee Full Name"} as Record<string,string>)[current.id]}:f),[current.profile,current.id,module.id]);const [form,setForm]=useState<Record<string,string>>({});
  const orderWithItems=module.id==="sales"&&current.id==="sales_order"||module.id==="purchase"&&current.id==="purchase_order";
  const purchaseOrder=module.id==="purchase";
@@ -60,12 +64,14 @@ export function ModuleCatalogWorkspace({module}:{module:ModuleItem}){
  },[user,moduleKey,current.id]);
  useEffect(()=>{void load();},[load]);
  const filtered=useMemo(()=>rows.filter(r=>[r.record_code,...Object.values(r.payload).map(str)].join(" ").toLowerCase().includes(search.toLowerCase())),[rows,search]);
- const openNew=()=>{setEditing(null);setForm(blank(fields));setItemLines([createEmptyOrderItem()]);setError("");setNotice("");setOpen(true);};
- const openEdit=(r:Row)=>{setEditing(r);setForm(Object.fromEntries(fields.map(f=>[f.key,str(r.payload[f.key])])));const saved=r.payload.item_lines;setItemLines(Array.isArray(saved)&&saved.length?saved as OrderItemLine[]:[createEmptyOrderItem()]);setError("");setNotice("");setOpen(true);};
+ const openNew=()=>{setEditing(null);setForm(blank(fields));setItemLines([createEmptyOrderItem()]);setAttachments([]);setPendingFiles([]);setRemovedAttachments([]);setError("");setNotice("");setOpen(true);};
+ const openEdit=(r:Row)=>{setEditing(r);setForm(Object.fromEntries(fields.map(f=>[f.key,str(r.payload[f.key])])));const saved=r.payload.item_lines;setItemLines(Array.isArray(saved)&&saved.length?saved as OrderItemLine[]:[createEmptyOrderItem()]);const docs=r.payload.attachments;setAttachments(Array.isArray(docs)?docs as RecordAttachment[]:[]);setPendingFiles([]);setRemovedAttachments([]);setError("");setNotice("");setOpen(true);};
  const save=async(e:FormEvent)=>{e.preventDefault();if(!supabase||!user||!workspace||!current)return;setSaving(true);setError("");setNotice("");
   try{
    for(const f of fields){if(f.required&&!str(form[f.key]).trim())throw new Error(f.label+" is required.");if(f.kind==="number"&&str(form[f.key]).trim()&&(!Number.isFinite(Number(form[f.key]))||Number(form[f.key])<0))throw new Error(f.label+" must be a valid non-negative number.");}
    const payload:Record<string,unknown>=Object.fromEntries(fields.map(f=>[f.key,str(form[f.key]).trim()||null]));
+   const supportsDocuments=["customer","supplier","item","employee"].includes(current.id);
+   if(supportsDocuments){for(const file of pendingFiles){if(file.size>10*1024*1024)throw new Error(file.name+" exceeds the 10 MB file limit.");if(!DOCUMENT_MIME_TYPES.includes(file.type))throw new Error(file.name+" has an unsupported file type.");}}
    if(current.id==="employee"&&!str(payload.name).trim())payload.name=[payload.first_name,payload.middle_name,payload.last_name].filter(Boolean).join(" ");
    if(current.id==="customer"&&!str(payload.name).trim())payload.name=str(payload.legal_name)||str(payload.trade_name);
    if(current.id==="supplier"&&!str(payload.name).trim())payload.name=str(payload.legal_name)||str(payload.trade_name);
@@ -75,18 +81,30 @@ export function ModuleCatalogWorkspace({module}:{module:ModuleItem}){
     payload.item_lines=itemLines;payload.total_quantity=totals.qty;payload.subtotal=totals.subtotal;payload.discount_total=totals.discount;payload.tax_amount=totals.tax;payload.grand_total=totals.total;payload.item_summary=itemLines.map(line=>line.item_name+" × "+line.quantity).join(", ");payload.items=payload.item_summary;
    }
    const status=str(form.status)||"Draft";
-   if(editing){const {error:e1}=await supabase.from("business_records").update({payload:{...editing.payload,...payload},status:status.toLowerCase().replace(/\s+/g,"_"),updated_by:user.id}).eq("id",editing.id);if(e1)throw e1;setNotice("Record updated.");}
-   else{
-    const prefix=(current.id.replace(/[^a-z0-9]/gi,"").slice(0,5)||"DOC").toUpperCase()+"-";
-    const {data:code,error:ne}=await supabase.rpc("next_document_number",{p_tenant_id:workspace.tenant_id,p_company_id:workspace.company_id,p_branch_id:workspace.branch_id,p_document_type:(moduleKey+"_"+current.id).toUpperCase(),p_prefix:prefix,p_padding:5});if(ne)throw ne;
-    const autoCodeField:Record<string,string>={customer:"customer_code",supplier:"supplier_code",item:"sku",employee:"employee_id"};
-    const codeField=autoCodeField[current.id];if(codeField&&!str(payload[codeField]).trim())payload[codeField]=code;
-    const {error:ie}=await supabase.from("business_records").insert({tenant_id:workspace.tenant_id,company_id:workspace.company_id,branch_id:workspace.branch_id,module_key:moduleKey,entity_type:current.id,record_code:code,payload,status:status.toLowerCase().replace(/\s+/g,"_"),created_by:user.id,updated_by:user.id});if(ie)throw ie;setNotice("Record created with automatic code "+code+".");
-   }
-   setOpen(false);await load();
+   const recordId=editing?.id??crypto.randomUUID();const uploaded:RecordAttachment[]=[];let committed=false;
+   try{
+    if(supportsDocuments&&pendingFiles.length){
+     for(const file of pendingFiles){const safeName=file.name.normalize("NFKC").replace(/[^a-zA-Z0-9._-]+/g,"_").slice(-120)||"document";const path=workspace.tenant_id+"/"+workspace.company_id+"/"+moduleKey+"/"+current.id+"/"+recordId+"/"+crypto.randomUUID()+"-"+safeName;
+      const {error:uploadError}=await supabase.storage.from(DOCUMENT_BUCKET).upload(path,file,{contentType:file.type,upsert:false});if(uploadError)throw uploadError;
+      uploaded.push({path,name:file.name,size:file.size,mime_type:file.type,uploaded_at:new Date().toISOString()});
+     }
+    }
+    const nextAttachments=[...attachments.filter(a=>!removedAttachments.includes(a.path)),...uploaded];if(supportsDocuments)payload.attachments=nextAttachments;
+    if(editing){const {error:e1}=await supabase.from("business_records").update({payload:{...editing.payload,...payload},status:status.toLowerCase().replace(/\s+/g,"_"),updated_by:user.id}).eq("id",editing.id).eq("tenant_id",workspace.tenant_id).eq("company_id",workspace.company_id);if(e1)throw e1;committed=true;}
+    else{
+     const prefix=(current.id.replace(/[^a-z0-9]/gi,"").slice(0,5)||"DOC").toUpperCase()+"-";
+     const {data:code,error:ne}=await supabase.rpc("next_document_number",{p_tenant_id:workspace.tenant_id,p_company_id:workspace.company_id,p_branch_id:workspace.branch_id,p_document_type:(moduleKey+"_"+current.id).toUpperCase(),p_prefix:prefix,p_padding:5});if(ne)throw ne;
+     const autoCodeField:Record<string,string>={customer:"customer_code",supplier:"supplier_code",item:"sku",employee:"employee_id"};
+     const codeField=autoCodeField[current.id];if(codeField&&!str(payload[codeField]).trim())payload[codeField]=code;
+     const {error:ie}=await supabase.from("business_records").insert({id:recordId,tenant_id:workspace.tenant_id,company_id:workspace.company_id,branch_id:workspace.branch_id,module_key:moduleKey,entity_type:current.id,record_code:code,payload,status:status.toLowerCase().replace(/\s+/g,"_"),created_by:user.id,updated_by:user.id});if(ie)throw ie;committed=true;setNotice("Record created with automatic code "+code+".");
+    }
+   }catch(saveError){if(uploaded.length&&!committed)await supabase.storage.from(DOCUMENT_BUCKET).remove(uploaded.map(a=>a.path));throw saveError;}
+   if(removedAttachments.length){const {error:removeError}=await supabase.storage.from(DOCUMENT_BUCKET).remove(removedAttachments);if(removeError)setNotice("Record saved. Some removed files could not be deleted; contact an administrator.");}
+   if(editing)setNotice("Record updated successfully.");setOpen(false);setPendingFiles([]);setRemovedAttachments([]);await load();
   }catch(e){setError(e instanceof Error?e.message:"Unable to save record.");}finally{setSaving(false);}
  };
- const remove=async(r:Row)=>{if(!supabase||!window.confirm("Delete "+r.record_code+"? This action is audit logged."))return;try{const {error:e}=await supabase.from("business_records").delete().eq("id",r.id);if(e)throw e;setNotice("Record deleted.");await load();}catch(e){setError(e instanceof Error?e.message:"Unable to delete record.");}};
+ const remove=async(r:Row)=>{if(!supabase||!workspace||!window.confirm("Delete "+r.record_code+"? This action is audit logged."))return;try{const {error:e}=await supabase.from("business_records").delete().eq("id",r.id).eq("tenant_id",workspace.tenant_id).eq("company_id",workspace.company_id);if(e)throw e;const docs=Array.isArray(r.payload.attachments)?r.payload.attachments as RecordAttachment[]:[];if(docs.length)await supabase.storage.from(DOCUMENT_BUCKET).remove(docs.map(a=>a.path));setNotice("Record deleted.");await load();}catch(e){setError(e instanceof Error?e.message:"Unable to delete record.");}};
+ const openAttachment=async(doc:RecordAttachment)=>{if(!supabase)return;const popup=window.open("about:blank","_blank");try{const {data,error:linkError}=await supabase.storage.from(DOCUMENT_BUCKET).createSignedUrl(doc.path,60);if(linkError)throw linkError;if(popup)popup.location.href=data.signedUrl;else window.location.href=data.signedUrl;}catch(e){popup?.close();setError(e instanceof Error?e.message:"Unable to open document.");}};
  const renderField=(f:FieldSpec)=>{
   const operationalAliases:Record<string,string>={reporting_manager:"employee",account_manager:"employee",purchase_manager:"employee",preferred_supplier:"supplier",default_warehouse:"warehouse"};
   const operationalSource=operationalAliases[f.key]??(["customer","supplier","employee","item","product","warehouse","account_code","bank_account","vehicle","project"].includes(f.key)?f.key:undefined);
@@ -105,7 +123,7 @@ export function ModuleCatalogWorkspace({module}:{module:ModuleItem}){
   {loading?<div className="workspace-loading"><LoaderCircle className="spin" size={20}/> Loading secure register…</div>:filtered.length===0?<div className="workspace-empty"><ClipboardList size={30}/><strong>No {current.name.toLowerCase()} found</strong><span>Create the first entry. Its document code will be generated automatically.</span><button className="button button-primary" onClick={openNew}><Plus size={15}/> Add first record</button></div>:
    <div className="workspace-table-wrap"><table className="workspace-table"><thead><tr><th>DOCUMENT CODE</th><th>NAME / TITLE</th>{registerFields.map(f=><th key={f.key}>{f.label.toUpperCase()}</th>)}<th>STATUS</th><th>UPDATED</th><th>ACTIONS</th></tr></thead><tbody>{filtered.map(r=><tr key={r.id}><td className="workspace-code">{r.record_code}</td><td><strong>{str(r.payload.name)||str(r.payload.legal_name)||str(r.payload.trade_name)||str(r.payload.customer_name)||str(r.payload.supplier_name)||str(r.payload.product_name)||str(r.payload.item_name)||[str(r.payload.first_name),str(r.payload.last_name)].filter(Boolean).join(" ")||str(r.payload.customer)||str(r.payload.party)||str(r.payload.employee)||str(r.payload.product)||str(r.payload.supplier)||str(r.payload.item)||"—"}</strong><small>{str(r.payload.description)||str(r.payload.reference)||str(r.payload.document_no)}</small></td>{registerFields.map(f=><td key={f.key}>{str(r.payload[f.key])||"—"}</td>)}<td><span className={"workspace-status "+r.status}>{r.status.replace(/_/g," ")}</span></td><td>{new Date(r.updated_at).toLocaleDateString("en-IN")}</td><td><div className="workspace-row-actions"><button aria-label="Edit record" onClick={()=>openEdit(r)}><Pencil size={15}/></button><button aria-label="Delete record" onClick={()=>void remove(r)}><Trash2 size={15}/></button></div></td></tr>)}</tbody></table></div>}
   {open&&<div className="workspace-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setOpen(false);}}><form className="workspace-modal catalog-form" onSubmit={save}><div className="workspace-modal-head"><div><span className="workspace-eyebrow">{editing?"EDIT "+current.name.toUpperCase():"NEW "+current.name.toUpperCase()}</span><h3>{editing?"Update "+current.name:"Create "+current.name}</h3></div><button type="button" className="workspace-modal-close" onClick={()=>setOpen(false)}>×</button></div>
-   <div className="catalog-form-intro"><strong>{current.name}</strong><span>{current.description}. Fields marked * are required. Code is system-generated.</span></div><div className="catalog-fields">{fields.map(renderField)}</div>{orderWithItems&&<ItemDetailsTable value={itemLines} onChange={setItemLines} purchase={purchaseOrder} tenantId={workspace?.tenant_id??""} companyId={workspace?.company_id??""}/ >}{editing&&<p className="workspace-code-hint">Document code: {editing.record_code} · Code cannot be changed.</p>}
+   <div className="catalog-form-intro"><strong>{current.name}</strong><span>{current.description}. Fields marked * are required. Code is system-generated.</span></div><div className="catalog-fields">{fields.map(renderField)}</div>{["customer","supplier","item","employee"].includes(current.id)&&<section className="record-documents"><div className="record-documents-head"><div><strong><FileText size={16}/> Documents & Attachments</strong><span>Private tenant storage · PDF, images, Office documents, CSV · 10 MB per file</span></div><label className="button button-light record-document-add"><Plus size={14}/> Add files<input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.txt,.csv,.xlsx,.xls,.docx,.doc" onChange={e=>{const picked=Array.from(e.target.files??[]);setPendingFiles(v=>[...v,...picked]);e.currentTarget.value="";}}/></label></div>{attachments.filter(a=>!removedAttachments.includes(a.path)).map(doc=><div className="record-document-row" key={doc.path}><FileText size={16}/><div><strong>{doc.name}</strong><small>{(doc.size/1024).toFixed(0)} KB · {new Date(doc.uploaded_at).toLocaleDateString("en-IN")}</small></div><button type="button" aria-label={"Open "+doc.name} onClick={()=>void openAttachment(doc)}><Download size={15}/></button><button type="button" aria-label={"Remove "+doc.name} onClick={()=>setRemovedAttachments(v=>[...v,doc.path])}><X size={15}/></button></div>)}{pendingFiles.map((file,index)=><div className="record-document-row pending" key={file.name+"-"+index}><FileText size={16}/><div><strong>{file.name}</strong><small>{(file.size/1024).toFixed(0)} KB · Ready to upload</small></div><button type="button" aria-label={"Remove "+file.name} onClick={()=>setPendingFiles(v=>v.filter((_,i)=>i!==index))}><X size={15}/></button></div>)}{!attachments.length&&!pendingFiles.length&&<p className="record-documents-empty">No documents attached yet.</p>}</section>}{orderWithItems&&<ItemDetailsTable value={itemLines} onChange={setItemLines} purchase={purchaseOrder} tenantId={workspace?.tenant_id??""} companyId={workspace?.company_id??""}/ >}{editing&&<p className="workspace-code-hint">Document code: {editing.record_code} · Code cannot be changed.</p>}
    {error&&<div className="workspace-error"><AlertCircle size={16}/>{error}</div>}<div className="workspace-modal-actions"><button type="button" className="button button-light" onClick={()=>setOpen(false)}>Cancel</button><button className="button button-primary" disabled={saving}>{saving?<LoaderCircle className="spin" size={16}/>:null}{editing?"Save changes":"Save record"}</button></div>
   </form></div>}
  </section>;

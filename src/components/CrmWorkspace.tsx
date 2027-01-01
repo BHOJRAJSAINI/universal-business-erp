@@ -131,7 +131,7 @@ export function CrmWorkspace() {
       const contact=followLead.payload.contact_person||followLead.payload.lead_name||"there";
       const company=workspace.company_name;
       const message=`Namaste ${contact}, this is ${company}. We are following up regarding ${followLead.payload.lead_name} (${followLead.record_code}). Our next follow-up is scheduled for ${date||"to be confirmed"} ${time}. Please reply to this message if you would like to discuss or reschedule. Thank you.`;
-      const response=await fetch(`${apiBase.replace(/\\/$/,"")}/v1/integrations/maytapi/send`,{method:"POST",headers:{Authorization:`Bearer ${session.access_token}`,"Content-Type":"application/json"},body:JSON.stringify({tenant_id:workspace.tenant_id,company_id:workspace.company_id,lead_id:followLead.id,message})});
+      const response=await fetch(`${apiBase.endsWith("/")?apiBase.slice(0,-1):apiBase}/v1/integrations/maytapi/send`,{method:"POST",headers:{Authorization:`Bearer ${session.access_token}`,"Content-Type":"application/json"},body:JSON.stringify({tenant_id:workspace.tenant_id,company_id:workspace.company_id,lead_id:followLead.id,message})});
       const result=await response.json() as {success?:boolean;error?:{message?:string};messageId?:string};
       if(!response.ok||!result.success)throw new Error(result.error?.message??"WhatsApp message could not be sent.");
       setWhatsAppNotice("WhatsApp message accepted by Maytapi. Message ID: "+(result.messageId??"queued"));

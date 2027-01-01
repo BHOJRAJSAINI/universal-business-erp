@@ -231,6 +231,7 @@ begin
     end if;
     v_idx := v_idx + 1;
   end loop;
+  if v_count = 0 then raise exception 'No positive item quantities were available to post'; end if;
   update public.business_records
   set payload = jsonb_set(coalesce(payload,'{}'::jsonb), '{inventory_posted_at}', to_jsonb(now()), true),
       updated_by = v_user, updated_at = now()

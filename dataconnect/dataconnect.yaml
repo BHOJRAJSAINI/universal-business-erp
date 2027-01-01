@@ -1,0 +1,13 @@
+specVersion: "v1"
+serviceId: universal-business-erp
+location: asia-south1
+schema:
+  source: ./schema
+  datasource:
+    postgresql:
+      database: universal_business_erp
+      cloudSql:
+        instanceId: REPLACE_WITH_CLOUD_SQL_INSTANCE_ID
+      schemaValidation: COMPATIBLE
+connectorDirs:
+  - ./connector

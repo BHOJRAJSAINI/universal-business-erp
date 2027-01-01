@@ -158,3 +158,22 @@
 .purchase-form-footer>label{width:min(220px,45%)}
 @media(max-width:760px){.purchase-form-grid,.purchase-payment-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.purchase-line-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.purchase-form-footer{align-items:stretch;flex-direction:column}.purchase-form-footer>label{width:100%}.purchase-form-footer .workspace-modal-actions{justify-content:flex-end}}
 @media(max-width:460px){.purchase-form-grid,.purchase-payment-fields,.purchase-line-grid{grid-template-columns:1fr}.purchase-lines-section{padding:9px}.purchase-line-total{justify-content:flex-start;gap:9px}}
+
+
+/* Expanded submodule workspace polish */
+.catalog-form{width:min(1040px,97vw);max-height:94vh;padding:24px;gap:16px}
+.catalog-form .workspace-modal-head{position:sticky;top:-24px;z-index:3;background:#fff;padding:5px 0 13px;border-bottom:1px solid #f0f0f5}
+.catalog-form .catalog-form-intro{background:linear-gradient(110deg,#f5f3ff,#f7faff);border-color:#e9e6ff;padding:14px 16px}
+.catalog-form .catalog-form-intro strong{font-size:13px;color:#4b46a3}
+.catalog-fields{gap:14px 16px}
+.catalog-fields label{min-width:0;line-height:1.4}
+.catalog-fields label:has(textarea){grid-column:1/-1}
+.catalog-fields input,.catalog-fields select,.catalog-fields textarea{min-height:42px;border-radius:9px;transition:border-color .15s,box-shadow .15s,background .15s}
+.catalog-fields textarea{min-height:86px;resize:vertical;line-height:1.5}
+.catalog-fields input:hover,.catalog-fields select:hover,.catalog-fields textarea:hover{border-color:#cbc8ec}
+.catalog-form .workspace-modal-actions{position:sticky;bottom:-24px;z-index:3;background:#fff;padding:13px 0 3px;border-top:1px solid #f0f0f5}
+.module-catalog-workspace .workspace-table{min-width:900px}
+.module-catalog-workspace .workspace-table th{white-space:normal;line-height:1.35;max-width:190px}
+.module-catalog-workspace .workspace-table td{max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.module-catalog-workspace .workspace-table td:nth-child(n+3):nth-last-child(n+3){font-size:11px;color:#77788c}
+@media(max-width:650px){.catalog-form{padding:17px;max-height:96vh}.catalog-form .workspace-modal-head{top:-17px}.catalog-form .workspace-modal-actions{bottom:-17px}.catalog-fields{grid-template-columns:1fr}.catalog-fields label:has(textarea){grid-column:auto}}

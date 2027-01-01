@@ -107,7 +107,8 @@ begin
 
   if new.entity_type = 'attendance' then
     if nullif(v_payload->>'check_in','') is not null and nullif(v_payload->>'check_out','') is not null then
-      if (v_payload->>'check_in') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]
+      if (v_payload->>'check_in') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+        or (v_payload->>'check_out') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' then
         raise exception 'Attendance check-in/check-out must use HH:MM';
       end if;
       if (v_payload->>'check_in')::time >= (v_payload->>'check_out')::time then

@@ -196,3 +196,6 @@
 .inventory-warehouse-list em{font-size:9px;font-style:normal;font-weight:700;color:#4d7b64;background:#edf8f1;border-radius:20px;padding:4px 7px}
 @media(max-width:900px){.inventory-ledger-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.inventory-ledger-columns{grid-template-columns:1fr}}
 @media(max-width:520px){.inventory-ledger-panel{padding:12px}.inventory-ledger-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.inventory-ledger-metrics strong{font-size:18px}}
+
+/* Accounting & Finance workspace */
+.finance-panel .finance-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}.finance-kpis article{display:flex;flex-direction:column;gap:8px;padding:18px;border:1px solid var(--border-color,#e5e7eb);border-radius:14px;background:var(--surface,#fff)}.finance-kpis article span{font-size:12px;color:var(--muted,#64748b)}.finance-kpis article strong{font-size:clamp(18px,2vw,25px);font-weight:750;color:var(--text,#111827)}.finance-actions{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.finance-note{display:flex;align-items:center;gap:8px;padding:12px 14px;border-radius:10px;background:var(--surface-muted,#f8fafc);color:var(--muted,#475569);font-size:13px}.finance-panel .workspace-table-wrap{margin-top:12px}@media(max-width:760px){.finance-panel .finance-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}

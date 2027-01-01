@@ -37,14 +37,13 @@ export function MasterManagement() {
    const {data:company,error:ce}=await supabase.from("companies").select("id,display_name").eq("tenant_id",membership.tenant_id).eq("status","active").order("created_at").limit(1).maybeSingle();if(ce)throw ce;if(!company)throw new Error("Create or activate a company first.");
    const {data:branch,error:be}=await supabase.from("branches").select("id").eq("tenant_id",membership.tenant_id).eq("company_id",company.id).eq("status","active").order("created_at").limit(1).maybeSingle();if(be)throw be;
    setWorkspace({tenant_id:membership.tenant_id,company_id:company.id,branch_id:branch?.id??null,company_name:company.display_name});
-   const {data:defs,error:de}=await supabase.from("master_definition_registry").select("id,group_key,definition_key,definition_name,code_prefix,field_schema,supports_hierarchy,sort_order").eq("is_active",true).order("sort_order");if(de)throw de;setDefinitions((defs??[]) as Definition[]);
+   const {data:defs,error:de}=await supabase.from("master_definition_registry").select("id,group_key,definition_key,definition_name,code_prefix,field_schema,supports_hierarchy,sort_order").eq("is_active",true).order("sort_order");if(de)throw de;setDefinitions((defs??[]) as Definition[]);if(!definitionFilter&&defs?.[0]?.id)setDefinitionFilter(defs[0].id);
    const {data:records,error:re}=await supabase.from("master_records").select("*").eq("tenant_id",membership.tenant_id).eq("company_id",company.id).order("updated_at",{ascending:false}).limit(5000);if(re)throw re;setRows((records??[]) as MasterRow[]);
   }catch(e){setError(e instanceof Error?e.message:"Unable to load master engine.");}
   finally{setLoading(false);}
  },[user]);
  useEffect(()=>{void load();},[load]);
 
- const modules=useMemo(()=>Array.from(new Map(definitions.map(d=>[d.group_key.split("_")[0],d.group_key.split("_")[0]])).values()),[definitions]);
  const currentDefinitions=useMemo(()=>definitions.filter(d=>!definitionFilter||d.id===definitionFilter),[definitions,definitionFilter]);
  const selectedDefinition=definitions.find(d=>d.id===definitionFilter)||null;
  const filtered=useMemo(()=>rows.filter(r=>{

@@ -7,7 +7,17 @@ const area=(...fields:FieldSpec[])=>fields;
  * are added by fieldsFor(); these fields make each register and form operationally relevant. */
 export const submoduleFields:Record<string,FieldSpec[]> = {
  // Inventory
- item:area(f("sku","SKU / Product Code"),f("barcode","Barcode / EAN"),f("category","Item Category"),f("brand","Brand"),f("unit","Base Unit"),f("hsn_sac","HSN / SAC"),f("tax_rate","GST Rate %","number"),f("purchase_rate","Purchase Rate","number"),f("sales_rate","Sales Rate","number"),f("reorder_level","Reorder Level","number"),f("opening_stock","Opening Stock","number"),f("track_batch","Batch Tracking","select",false,["No","Yes"]),f("track_serial","Serial Tracking","select",false,["No","Yes"])),
+ item:area(
+  f("sku","SKU / Item Code"),f("barcode","Barcode / EAN / UPC"),f("item_type","Item Type","select",true,["Goods","Service","Raw Material","Finished Goods","Consumable","Capital Goods"]),
+  f("category","Item Category"),f("item_group","Item Group"),f("brand","Brand"),f("manufacturer","Manufacturer"),f("model_number","Model / Part Number"),
+  f("description","Product Description","textarea"),f("specifications","Technical Specifications","textarea"),
+  f("unit","Base Unit of Measure"),f("purchase_unit","Purchase Unit"),f("sales_unit","Sales Unit"),f("unit_conversion","Unit Conversion Factor","number"),
+  f("hsn_sac","HSN / SAC Code"),f("tax_rate","GST Rate %","number"),f("tax_inclusive","Price Includes Tax","select",false,["No","Yes"]),
+  f("purchase_rate","Purchase Rate","number"),f("landing_cost","Landed Cost","number"),f("sales_rate","Sales Rate","number"),f("mrp","MRP","number"),f("wholesale_rate","Wholesale Rate","number"),
+  f("opening_stock","Opening Stock","number"),f("reorder_level","Reorder Level","number"),f("minimum_stock","Minimum Stock","number"),f("maximum_stock","Maximum Stock","number"),
+  f("track_batch","Batch Tracking","select",false,["No","Yes"]),f("track_serial","Serial Tracking","select",false,["No","Yes"]),f("track_expiry","Expiry Tracking","select",false,["No","Yes"]),
+  f("shelf_life_days","Shelf Life (Days)","number"),f("default_warehouse","Default Warehouse"),f("preferred_supplier","Preferred Supplier"),f("product_status","Product Status","select",false,["Active","Inactive","Discontinued"])
+ ),
  stock_ledger:area(f("item","Item / SKU","text",true),f("warehouse","Warehouse"),f("transaction_type","Transaction Type","select",true,["Opening","Purchase","Sale","Return","Adjustment","Transfer","Production"]),f("quantity_in","Quantity In","number"),f("quantity_out","Quantity Out","number"),f("unit_cost","Unit Cost","number"),f("source_document","Source Document"),f("batch_no","Batch / Lot No."),f("movement_date","Movement Date","date")),
  stock_adjustment:area(f("warehouse","Warehouse","text",true),f("item","Item / SKU","text",true),f("system_qty","System Quantity","number"),f("physical_qty","Physical Quantity","number"),f("difference_qty","Difference Quantity","number"),f("adjustment_reason","Adjustment Reason","select",true,["Shortage","Excess","Damage","Expiry","Correction","Other"]),f("approved_by","Approved By"),f("adjustment_date","Adjustment Date","date")),
  stock_transfer:area(f("transfer_no","Transfer Reference"),f("from_warehouse","Source Warehouse","text",true),f("to_warehouse","Destination Warehouse","text",true),f("item_lines","Items and Quantities","textarea",true),f("dispatch_date","Dispatch Date","date"),f("received_date","Received Date","date"),f("transport_mode","Transport Mode"),f("vehicle_no","Vehicle Number"),f("received_by","Received By")),
@@ -44,7 +54,16 @@ export const submoduleFields:Record<string,FieldSpec[]> = {
  eway_bill:area(f("eway_bill_no","E-Way Bill Number"),f("supply_type","Supply Type","select",false,["Outward","Inward"]),f("sub_type","Sub Type"),f("transporter_id","Transporter GSTIN / ID"),f("vehicle_no","Vehicle Number"),f("distance_km","Distance (KM)","number"),f("valid_until","Valid Until","date"),f("dispatch_from","Dispatch From"),f("deliver_to","Deliver To")),
  e_invoice:area(f("irn","Invoice Reference Number"),f("ack_no","Acknowledgement Number"),f("ack_date","Acknowledgement Date","date"),f("signed_qr_ref","Signed QR / JSON Reference"),f("invoice_no","Invoice Number","text",true),f("gstin","Recipient GSTIN"),f("irn_status","IRN Status","select",false,["Pending","Generated","Cancelled","Failed"])),
  // HR
- employee:area(f("employee_id","Employee ID"),f("first_name","First Name","text",true),f("last_name","Last Name"),f("gender","Gender","select",false,["Female","Male","Other"]),f("date_of_birth","Date of Birth","date"),f("personal_email","Personal Email","email"),f("mobile","Mobile Number","tel"),f("department","Department"),f("designation","Designation"),f("joining_date","Joining Date","date"),f("employment_type","Employment Type","select",false,["Permanent","Contract","Part Time","Intern"]),f("reporting_manager","Reporting Manager")),
+ employee:area(
+  f("employee_id","Employee ID"),f("first_name","First Name","text",true),f("middle_name","Middle Name"),f("last_name","Last Name"),
+  f("gender","Gender","select",false,["Female","Male","Other"]),f("date_of_birth","Date of Birth","date"),f("marital_status","Marital Status","select",false,["Single","Married","Divorced","Widowed"]),
+  f("personal_email","Personal Email","email"),f("work_email","Work Email","email"),f("mobile","Mobile Number","tel"),f("alternate_mobile","Alternate Mobile","tel"),f("emergency_contact_name","Emergency Contact Name"),f("emergency_contact_phone","Emergency Contact Number","tel"),
+  f("current_address","Current Address","textarea"),f("permanent_address","Permanent Address","textarea"),f("city","City"),f("state","State"),f("country","Country"),f("pincode","PIN Code"),
+  f("pan","PAN"),f("uan","UAN"),f("esic_number","ESIC Number"),f("department","Department"),f("designation","Designation"),f("branch","Branch / Work Location"),
+  f("joining_date","Joining Date","date"),f("probation_end_date","Probation End Date","date"),f("employment_type","Employment Type"),f("employment_status","Employment Status","select",false,["Active","Probation","On Leave","Suspended","Resigned","Terminated"]),
+  f("reporting_manager","Reporting Manager"),f("work_location","Work Location"),f("shift","Shift"),f("salary_structure","Salary Structure"),f("basic_salary","Basic Salary","number"),f("bank_name","Bank Name"),f("bank_account_name","Bank Account Holder"),f("bank_account_number","Bank Account Number"),f("ifsc","IFSC"),
+  f("notes","HR Notes","textarea")
+ ),
  attendance:area(f("employee","Employee","text",true),f("attendance_date","Attendance Date","date"),f("shift","Shift"),f("check_in","Check In"),f("check_out","Check Out"),f("break_minutes","Break Minutes","number"),f("overtime_hours","Overtime Hours","number"),f("attendance_status","Status","select",false,["Present","Absent","Late","Half Day","On Leave","Holiday","Weekly Off"])),
  leave:area(f("employee","Employee","text",true),f("leave_type","Leave Type","select",false,["Casual","Sick","Earned","Privilege","Unpaid","Maternity","Paternity","Other"]),f("from_date","From Date","date"),f("to_date","To Date","date"),f("days","Leave Days","number"),f("reason","Reason","textarea"),f("approver","Approver"),f("approval_status","Approval Status","select",false,["Pending","Approved","Rejected","Cancelled"])),
  shift:area(f("shift_code","Shift Code"),f("shift_name","Shift Name","text",true),f("start_time","Start Time"),f("end_time","End Time"),f("grace_minutes","Grace Minutes","number"),f("break_minutes","Break Minutes","number"),f("weekly_off","Weekly Off Days"),f("applicable_branch","Applicable Branch")),
@@ -92,7 +111,30 @@ export const submoduleFields:Record<string,FieldSpec[]> = {
  service_schedule:area(f("asset","Asset Tag","text",true),f("service_type","Service Type"),f("frequency","Frequency"),f("last_service","Last Service Date","date"),f("next_service","Next Service Date","date"),f("assigned_vendor","Assigned Vendor"),f("checklist","Service Checklist","textarea")),
  // Support
  ticket:area(f("ticket_no","Ticket Number"),f("customer","Customer","text",true),f("contact","Contact Person"),f("channel","Channel","select",false,["Email","Phone","WhatsApp","Web","Walk-in"]),f("category","Issue Category"),f("priority","Priority","select",false,["Low","Normal","High","Critical"]),f("assigned_to","Assigned Agent"),f("first_response_due","First Response Due","date"),f("resolution_due","Resolution Due","date"),f("resolution","Resolution Notes","textarea")),
- customer:area(f("customer_code","Customer Code"),f("legal_name","Legal Name","text",true),f("customer_type","Customer Type"),f("contact_person","Contact Person"),f("email","Email","email"),f("phone","Phone","tel"),f("gstin","GSTIN"),f("credit_limit","Credit Limit","number"),f("payment_terms","Payment Terms"),f("billing_address","Billing Address","textarea"),f("shipping_address","Shipping Address","textarea")),
+ customer:area(
+  f("customer_code","Customer Code"),f("legal_name","Legal / Registered Name","text",true),f("trade_name","Trade / Display Name"),
+  f("customer_type","Customer Type"),f("customer_category","Customer Category"),f("customer_group","Customer Group"),
+  f("contact_person","Primary Contact Person","text",true),f("contact_designation","Contact Designation"),f("email","Business Email","email"),f("alternate_email","Alternate Email","email"),
+  f("phone","Landline","tel"),f("mobile","Mobile Number","tel"),f("website","Website"),
+  f("gstin","GSTIN"),f("pan","PAN"),f("tan","TAN"),f("cin","CIN / LLPIN"),
+  f("billing_address","Billing Address","textarea",true),f("billing_country","Billing Country"),f("billing_state","Billing State"),f("billing_city","Billing City"),f("billing_pincode","Billing PIN Code"),
+  f("shipping_address","Shipping Address","textarea"),f("shipping_country","Shipping Country"),f("shipping_state","Shipping State"),f("shipping_city","Shipping City"),f("shipping_pincode","Shipping PIN Code"),
+  f("payment_terms","Payment Terms"),f("credit_days","Credit Days","number"),f("credit_limit","Credit Limit","number"),f("price_list","Price List"),f("sales_channel","Sales Channel"),
+  f("currency","Currency"),f("opening_balance","Opening Balance","number"),f("opening_balance_type","Opening Balance Type","select",false,["Debit","Credit"]),
+  f("account_manager","Account Manager"),f("notes","Internal Notes","textarea")
+ ),
+ supplier:area(
+  f("supplier_code","Supplier Code"),f("legal_name","Legal / Registered Name","text",true),f("trade_name","Trade / Display Name"),
+  f("supplier_type","Supplier Type"),f("supplier_category","Supplier Category"),f("supplier_group","Supplier Group"),
+  f("contact_person","Primary Contact Person","text",true),f("contact_designation","Contact Designation"),f("email","Business Email","email"),f("alternate_email","Alternate Email","email"),
+  f("phone","Landline","tel"),f("mobile","Mobile Number","tel"),f("website","Website"),
+  f("gstin","GSTIN"),f("pan","PAN"),f("tan","TAN"),f("cin","CIN / LLPIN"),
+  f("billing_address","Registered / Billing Address","textarea",true),f("country","Country"),f("state","State"),f("city","City"),f("pincode","PIN Code"),
+  f("payment_terms","Payment Terms"),f("credit_days","Credit Days","number"),f("credit_limit","Credit Limit","number"),f("currency","Currency"),
+  f("bank_name","Bank Name"),f("bank_account_name","Bank Account Holder"),f("bank_account_number","Bank Account Number"),f("ifsc","IFSC"),f("bank_branch","Bank Branch"),
+  f("opening_balance","Opening Balance","number"),f("opening_balance_type","Opening Balance Type","select",false,["Debit","Credit"]),
+  f("purchase_manager","Purchase Manager"),f("notes","Internal Notes","textarea")
+ ),
  knowledge:area(f("article_code","Article Code"),f("category","Category"),f("content","Knowledge Article","textarea",true),f("audience","Audience"),f("tags","Search Tags"),f("visibility","Visibility","select",false,["Internal","Customer","Public"]),f("review_date","Review Date","date"),f("author","Author")),
  sla_case:area(f("ticket","Ticket Reference","text",true),f("sla_policy","SLA Policy"),f("response_due","Response Due","date"),f("response_at","First Response At","date"),f("resolution_due","Resolution Due","date"),f("resolved_at","Resolved At","date"),f("breach_reason","Breach Reason","textarea"),f("escalated_to","Escalated To")),
  feedback:area(f("customer","Customer","text",true),f("related_ticket","Related Ticket"),f("feedback_date","Feedback Date","date"),f("rating","Rating (1–5)","number"),f("nps_score","NPS Score","number"),f("feedback_channel","Channel"),f("comments","Customer Comments","textarea"),f("follow_up_required","Follow-up Required","select",false,["Yes","No"])),

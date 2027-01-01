@@ -71,7 +71,7 @@ export function createOfferLetterPdf(payload: OfferLetterPayload, companyName: s
   field("Address", "candidate_address");
   paragraph("Subject: Offer of Employment - " + (value(payload, "designation") || value(payload, "offer_title") || "Employment Opportunity"), true, 11);
   paragraph("Dear " + candidate + ",");
-  paragraph("We are pleased to offer you employment with " + (companyName || "the Company") + on the terms and conditions set out in this letter. We appreciate your experience and the value you can bring to our team. This offer is subject to your written acceptance and completion of the applicable pre-employment requirements.");
+  paragraph("We are pleased to offer you employment with " + (companyName || "the Company") + " on the terms and conditions set out in this letter. We appreciate your experience and the value you can bring to our team. This offer is subject to your written acceptance and completion of the applicable pre-employment requirements.");
   heading("1. Position and Employment Details");
   field("Position / Designation", "designation");
   field("Department", "department");

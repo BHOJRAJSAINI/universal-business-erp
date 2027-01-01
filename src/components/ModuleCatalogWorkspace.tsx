@@ -6,6 +6,7 @@ import type { ModuleItem } from "../data/modules";
 import { fieldsFor,submodulesFor,type FieldSpec } from "../data/moduleCatalog";
 import { InventoryLedgerPanel } from "./InventoryLedgerPanel";
 import { AccountingFinancePanel } from "./AccountingFinancePanel";
+import { ItemDetailsTable, createEmptyOrderItem, type OrderItemLine } from "./ItemDetailsTable";
 
 type Row={id:string;record_code:string;payload:Record<string,unknown>;status:string;updated_at:string};
 type Workspace={tenant_id:string;company_id:string;branch_id:string|null;company_name:string};
@@ -17,7 +18,10 @@ export function ModuleCatalogWorkspace({module}:{module:ModuleItem}){
  const [workspace,setWorkspace]=useState<Workspace|null>(null);const [rows,setRows]=useState<Row[]>([]);
  const [loading,setLoading]=useState(true);const [saving,setSaving]=useState(false);const [search,setSearch]=useState("");
  const [error,setError]=useState("");const [notice,setNotice]=useState("");const [open,setOpen]=useState(false);const [editing,setEditing]=useState<Row|null>(null);
- const fields=useMemo(()=>fieldsFor(current.profile,current.id),[current.profile,current.id]);const [form,setForm]=useState<Record<string,string>>({});
+ const fields=useMemo(()=>fieldsFor(current.profile,current.id).filter(f=>!(module.id==="sales"&&current.id==="sales_order"&&["item_summary","quantity","discount","tax_amount","grand_total"].includes(f.key))&&!(module.id==="purchase"&&current.id==="purchase_order"&&["items","quantity"].includes(f.key))),[current.profile,current.id,module.id]);const [form,setForm]=useState<Record<string,string>>({});
+ const orderWithItems=module.id==="sales"&&current.id==="sales_order"||module.id==="purchase"&&current.id==="purchase_order";
+ const purchaseOrder=module.id==="purchase";
+ const [itemLines,setItemLines]=useState<OrderItemLine[]>([createEmptyOrderItem()]);
  const registerFields=useMemo(()=>fields.filter(f=>!["name","reference","description","owner","document_date","due_date","amount","status"].includes(f.key)).slice(0,4),[fields]);
  useEffect(()=>{setSubId(subs[0]?.id??"general");setOpen(false);setSearch("");},[module.id]);
  const moduleKey=module.id.replace(/-/g,"_");
@@ -33,12 +37,16 @@ export function ModuleCatalogWorkspace({module}:{module:ModuleItem}){
  },[user,moduleKey,current.id]);
  useEffect(()=>{void load();},[load]);
  const filtered=useMemo(()=>rows.filter(r=>[r.record_code,...Object.values(r.payload).map(str)].join(" ").toLowerCase().includes(search.toLowerCase())),[rows,search]);
- const openNew=()=>{setEditing(null);setForm(blank(fields));setError("");setNotice("");setOpen(true);};
- const openEdit=(r:Row)=>{setEditing(r);setForm(Object.fromEntries(fields.map(f=>[f.key,str(r.payload[f.key])])));setError("");setNotice("");setOpen(true);};
+ const openNew=()=>{setEditing(null);setForm(blank(fields));setItemLines([createEmptyOrderItem()]);setError("");setNotice("");setOpen(true);};
+ const openEdit=(r:Row)=>{setEditing(r);setForm(Object.fromEntries(fields.map(f=>[f.key,str(r.payload[f.key])])));const saved=r.payload.item_lines;setItemLines(Array.isArray(saved)&&saved.length?saved as OrderItemLine[]:[createEmptyOrderItem()]);setError("");setNotice("");setOpen(true);};
  const save=async(e:FormEvent)=>{e.preventDefault();if(!supabase||!user||!workspace||!current)return;setSaving(true);setError("");setNotice("");
   try{
    for(const f of fields){if(f.required&&!str(form[f.key]).trim())throw new Error(f.label+" is required.");if(f.kind==="number"&&str(form[f.key]).trim()&&(!Number.isFinite(Number(form[f.key]))||Number(form[f.key])<0))throw new Error(f.label+" must be a valid non-negative number.");}
-   const payload=Object.fromEntries(fields.map(f=>[f.key,str(form[f.key]).trim()||null]));
+   const payload:Record<string,unknown>=Object.fromEntries(fields.map(f=>[f.key,str(form[f.key]).trim()||null]));
+   if(orderWithItems){if(!itemLines.length)throw new Error("Add at least one item.");for(const [index,line] of itemLines.entries()){if(!line.item_name.trim())throw new Error("Item name is required on row "+(index+1)+".");if(!(Number(line.quantity)>0))throw new Error("Quantity must be greater than zero on row "+(index+1)+".");if(Number(line.rate)<0)throw new Error("Rate cannot be negative on row "+(index+1)+".");if(Number(line.discount_percent)<0||Number(line.discount_percent)>100||Number(line.tax_percent)<0||Number(line.tax_percent)>100)throw new Error("Discount and tax must be between 0 and 100.");}
+    const totals=itemLines.reduce((acc,line)=>{const gross=Number(line.quantity||0)*Number(line.rate||0);const disc=gross*Number(line.discount_percent||0)/100;const tax=(gross-disc)*Number(line.tax_percent||0)/100;return {qty:acc.qty+Number(line.quantity||0),subtotal:acc.subtotal+gross,discount:acc.discount+disc,tax:acc.tax+tax,total:acc.total+gross-disc+tax};},{qty:0,subtotal:0,discount:0,tax:0,total:0});
+    payload.item_lines=itemLines;payload.total_quantity=totals.qty;payload.subtotal=totals.subtotal;payload.discount_total=totals.discount;payload.tax_amount=totals.tax;payload.grand_total=totals.total;payload.item_summary=itemLines.map(line=>line.item_name+" × "+line.quantity).join(", ");payload.items=payload.item_summary;
+   }
    const status=str(form.status)||"Draft";
    if(editing){const {error:e1}=await supabase.from("business_records").update({payload:{...editing.payload,...payload},status:status.toLowerCase().replace(/\s+/g,"_"),updated_by:user.id}).eq("id",editing.id);if(e1)throw e1;setNotice("Record updated.");}
    else{
@@ -61,7 +69,7 @@ export function ModuleCatalogWorkspace({module}:{module:ModuleItem}){
   {loading?<div className="workspace-loading"><LoaderCircle className="spin" size={20}/> Loading secure register…</div>:filtered.length===0?<div className="workspace-empty"><ClipboardList size={30}/><strong>No {current.name.toLowerCase()} found</strong><span>Create the first entry. Its document code will be generated automatically.</span><button className="button button-primary" onClick={openNew}><Plus size={15}/> Add first record</button></div>:
    <div className="workspace-table-wrap"><table className="workspace-table"><thead><tr><th>DOCUMENT CODE</th><th>NAME / TITLE</th>{registerFields.map(f=><th key={f.key}>{f.label.toUpperCase()}</th>)}<th>STATUS</th><th>UPDATED</th><th>ACTIONS</th></tr></thead><tbody>{filtered.map(r=><tr key={r.id}><td className="workspace-code">{r.record_code}</td><td><strong>{str(r.payload.name)||str(r.payload.customer)||str(r.payload.party)||str(r.payload.employee)||str(r.payload.product)||str(r.payload.supplier)||str(r.payload.item)||"—"}</strong><small>{str(r.payload.description)||str(r.payload.reference)||str(r.payload.document_no)}</small></td>{registerFields.map(f=><td key={f.key}>{str(r.payload[f.key])||"—"}</td>)}<td><span className={"workspace-status "+r.status}>{r.status.replace(/_/g," ")}</span></td><td>{new Date(r.updated_at).toLocaleDateString("en-IN")}</td><td><div className="workspace-row-actions"><button aria-label="Edit record" onClick={()=>openEdit(r)}><Pencil size={15}/></button><button aria-label="Delete record" onClick={()=>void remove(r)}><Trash2 size={15}/></button></div></td></tr>)}</tbody></table></div>}
   {open&&<div className="workspace-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setOpen(false);}}><form className="workspace-modal catalog-form" onSubmit={save}><div className="workspace-modal-head"><div><span className="workspace-eyebrow">{editing?"EDIT "+current.name.toUpperCase():"NEW "+current.name.toUpperCase()}</span><h3>{editing?"Update "+current.name:"Create "+current.name}</h3></div><button type="button" className="workspace-modal-close" onClick={()=>setOpen(false)}>×</button></div>
-   <div className="catalog-form-intro"><strong>{current.name}</strong><span>{current.description}. Fields marked * are required. Code is system-generated.</span></div><div className="catalog-fields">{fields.map(renderField)}</div>{editing&&<p className="workspace-code-hint">Document code: {editing.record_code} · Code cannot be changed.</p>}
+   <div className="catalog-form-intro"><strong>{current.name}</strong><span>{current.description}. Fields marked * are required. Code is system-generated.</span></div><div className="catalog-fields">{fields.map(renderField)}</div>{orderWithItems&&<ItemDetailsTable value={itemLines} onChange={setItemLines} purchase={purchaseOrder}/ >}{editing&&<p className="workspace-code-hint">Document code: {editing.record_code} · Code cannot be changed.</p>}
    {error&&<div className="workspace-error"><AlertCircle size={16}/>{error}</div>}<div className="workspace-modal-actions"><button type="button" className="button button-light" onClick={()=>setOpen(false)}>Cancel</button><button className="button button-primary" disabled={saving}>{saving?<LoaderCircle className="spin" size={16}/>:null}{editing?"Save changes":"Save record"}</button></div>
   </form></div>}
  </section>;

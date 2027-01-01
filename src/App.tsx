@@ -16,7 +16,6 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [companyOpen, setCompanyOpen] = useState(false);
-  const [period, setPeriod] = useState("Last 30 days");
   const selected = modules.find((m) => m.id === active) ?? modules[0];
   const filtered = useMemo(() => modules.filter((m) => m.name.toLowerCase().includes(query.toLowerCase())), [query]);
 
@@ -61,7 +60,7 @@ export default function App() {
 
         <div className="page-content">
           <div className="welcome-row"><div><div className="eyebrow"><span className="live-dot"/> BUSINESS OVERVIEW</div><h1>{active === "dashboard" ? "Good afternoon, Admin" : selected.name}</h1><p>{active === "dashboard" ? "Here's what's happening with your business today." : selected.description + ". This module will be enabled as its implementation phase is delivered."}</p></div>
-            <div className="welcome-actions"><button className="button button-light"><Download size={16}/> Export</button><button className="button button-primary" onClick={() => setActive("masters")}><Plus size={17}/> Quick create</button></div>
+            <div className="welcome-actions"><button className="button button-primary" onClick={() => setActive("masters")}><Plus size={17}/> Quick create</button></div>
           </div>
 
           {active !== "dashboard" ? <ModuleWorkspace module={selected}/> : <DashboardOverview/>}

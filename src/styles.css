@@ -91,3 +91,19 @@
 .crm-modal{width:min(760px,100%)}
 .workspace-modal-actions{display:flex;justify-content:flex-end;gap:10px;padding-top:12px}
 @media(max-width:720px){.crm-metrics{grid-template-columns:1fr}.crm-form-grid{grid-template-columns:1fr}.crm-filter{width:100%;justify-content:flex-start}.crm-filter select{flex:1}}
+
+/* Universal module/submodule catalogue */
+.catalog-subnav{display:flex;gap:7px;overflow:auto;padding:3px 1px 13px;margin:3px 0 12px;border-bottom:1px solid #eeeef4;scrollbar-width:thin}
+.catalog-subnav button{white-space:nowrap;border:1px solid #e9eaf2;background:#fff;color:#77788d;border-radius:8px;padding:8px 11px;font-size:10px;font-weight:600}
+.catalog-subnav button:hover{border-color:#c9c4fa;color:#6258cf;background:#faf9ff}
+.catalog-subnav button.active{background:#6b60dc;color:#fff;border-color:#6b60dc;box-shadow:0 4px 10px #6b60dc24}
+.catalog-form{width:min(900px,96vw);max-height:90vh;overflow:auto}
+.catalog-form-intro{display:flex;flex-direction:column;gap:4px;background:#f7f7fc;border:1px solid #eeeef5;border-radius:9px;padding:12px 14px;margin:4px 0 16px}
+.catalog-form-intro strong{font:700 12px Manrope,sans-serif;color:#484960}
+.catalog-form-intro span{font-size:10px;color:#898a9e}
+.catalog-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.catalog-fields label{display:flex;flex-direction:column;gap:6px;font-size:10px;font-weight:600;color:#65667a}
+.catalog-fields input,.catalog-fields select,.catalog-fields textarea{width:100%;border:1px solid #e5e6ee;border-radius:7px;padding:10px 11px;background:#fff;color:#3e3f54;font-size:11px;outline:none;min-height:38px}
+.catalog-fields input:focus,.catalog-fields select:focus,.catalog-fields textarea:focus{border-color:#8a80ed;box-shadow:0 0 0 3px #786ce81a}
+.catalog-fields label:has(textarea){grid-column:1/-1}
+@media(max-width:650px){.catalog-fields{grid-template-columns:1fr}.catalog-fields label:has(textarea){grid-column:auto}.catalog-form{padding:17px}}

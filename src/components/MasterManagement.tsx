@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
-import { AlertCircle, CheckCircle2, ClipboardList, Download, FileUp, LoaderCircle, Plus, RefreshCw, Search, Pencil, Archive, Copy, Database, Layers3, Settings2, History, RotateCcw } from "lucide-react";
+import { AlertCircle, CheckCircle2, Download, FileUp, LoaderCircle, Plus, RefreshCw, Search, Pencil, Archive, Copy, Database, Layers3, Settings2, History, RotateCcw } from "lucide-react";
 import { useAuth } from "../auth/AuthProvider";
 import { supabase } from "../lib/supabase";
 import { MASTER_SEEDS } from "../data/masterManagementCatalog";

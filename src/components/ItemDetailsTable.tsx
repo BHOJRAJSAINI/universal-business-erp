@@ -1,4 +1,5 @@
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, Package2, Calculator } from "lucide-react";
+import "./ItemDetailsTable.css";
 
 export type OrderItemLine = {
   item_name: string;
@@ -15,9 +16,10 @@ const emptyLine = (): OrderItemLine => ({
   item_name: "", item_code: "", description: "", quantity: "1", unit: "Nos",
   rate: "0", discount_percent: "0", tax_percent: "0",
 });
-
 const num = (value: string) => Number(value) || 0;
-const money = (value: number) => value.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = (value: number) => value.toLocaleString("en-IN", {
+  minimumFractionDigits: 2, maximumFractionDigits: 2,
+});
 
 export function ItemDetailsTable({
   value, onChange, purchase,
@@ -39,34 +41,79 @@ export function ItemDetailsTable({
   const discount = lineTotals.reduce((sum, line) => sum + line.discount, 0);
   const tax = lineTotals.reduce((sum, line) => sum + line.tax, 0);
   const total = lineTotals.reduce((sum, line) => sum + line.total, 0);
-  return <section className="order-item-details">
-    <div className="order-item-heading">
-      <div><span className="workspace-eyebrow">ORDER LINES</span><h4>Item Details</h4><p>Add products or services and enter quantity, rate, discount and tax.</p></div>
-      <button type="button" className="button button-primary" onClick={() => onChange([...value, emptyLine()])}><Plus size={15}/> Add Item</button>
-    </div>
-    <div className="order-item-table-wrap">
-      <table className="workspace-table order-item-table">
-        <thead><tr><th>#</th><th>Item / Product *</th><th>Item Code</th><th>Description</th><th>Qty *</th><th>Unit</th><th>Rate ({purchase ? "Purchase" : "Sales"})</th><th>Discount %</th><th>Tax %</th><th>Amount</th><th></th></tr></thead>
-        <tbody>{value.map((line, index) => <tr key={index}>
-          <td>{index + 1}</td>
-          <td><input aria-label={`Item name ${index + 1}`} required value={line.item_name} placeholder="Select / enter item" onChange={e => update(index, "item_name", e.target.value)}/></td>
-          <td><input aria-label={`Item code ${index + 1}`} value={line.item_code} placeholder="SKU" onChange={e => update(index, "item_code", e.target.value)}/></td>
-          <td><input aria-label={`Description ${index + 1}`} value={line.description} placeholder="Description" onChange={e => update(index, "description", e.target.value)}/></td>
-          <td><input aria-label={`Quantity ${index + 1}`} required type="number" min="0.001" step="0.001" value={line.quantity} onChange={e => update(index, "quantity", e.target.value)}/></td>
-          <td><input aria-label={`Unit ${index + 1}`} value={line.unit} placeholder="Nos" onChange={e => update(index, "unit", e.target.value)}/></td>
-          <td><input aria-label={`Rate ${index + 1}`} type="number" min="0" step="0.01" value={line.rate} onChange={e => update(index, "rate", e.target.value)}/></td>
-          <td><input aria-label={`Discount percent ${index + 1}`} type="number" min="0" max="100" step="0.01" value={line.discount_percent} onChange={e => update(index, "discount_percent", e.target.value)}/></td>
-          <td><input aria-label={`Tax percent ${index + 1}`} type="number" min="0" max="100" step="0.01" value={line.tax_percent} onChange={e => update(index, "tax_percent", e.target.value)}/></td>
-          <td className="order-item-amount">₹{money(lineTotals[index].total)}</td>
-          <td><button type="button" className="order-item-remove" aria-label={`Remove item ${index + 1}`} disabled={value.length === 1} onClick={() => onChange(value.filter((_, i) => i !== index))}><Trash2 size={15}/></button></td>
-        </tr>)}</tbody>
-      </table>
-    </div>
-    <div className="order-item-summary">
-      <span>{value.length} item row(s)</span>
-      <div><span>Subtotal <b>₹{money(subtotal)}</b></span><span>Discount <b>₹{money(discount)}</b></span><span>Tax <b>₹{money(tax)}</b></span><strong>Grand Total <b>₹{money(total)}</b></strong></div>
-    </div>
-  </section>;
+  const addLine = () => onChange([...value, emptyLine()]);
+
+  return (
+    <section className="order-items-card" aria-labelledby="order-items-title">
+      <header className="order-items-header">
+        <div className="order-items-title-wrap">
+          <span className="order-items-icon"><Package2 size={18}/></span>
+          <div>
+            <span className="order-items-kicker">{purchase ? "PURCHASE" : "SALES"} · LINE ITEMS</span>
+            <h4 id="order-items-title">Item Details</h4>
+            <p>Add products or services, set pricing and review line-wise tax calculations.</p>
+          </div>
+        </div>
+        <button type="button" className="order-items-add" onClick={addLine}>
+          <Plus size={16}/> Add Item
+        </button>
+      </header>
+
+      <div className="order-items-toolbar">
+        <span><strong>{value.length}</strong> {value.length === 1 ? "item row" : "item rows"}</span>
+        <span className="order-items-currency">All amounts in INR (₹)</span>
+      </div>
+
+      <div className="order-items-scroll">
+        <table className="order-items-grid">
+          <thead>
+            <tr>
+              <th className="oi-sno">#</th>
+              <th className="oi-product">ITEM / PRODUCT <em>*</em></th>
+              <th className="oi-code">ITEM CODE</th>
+              <th className="oi-qty">QUANTITY <em>*</em></th>
+              <th className="oi-unit">UNIT</th>
+              <th className="oi-rate">RATE (₹)</th>
+              <th className="oi-discount">DISC. %</th>
+              <th className="oi-tax">TAX %</th>
+              <th className="oi-amount">LINE AMOUNT (₹)</th>
+              <th className="oi-action"><span className="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {value.map((line, index) => (
+              <tr key={index}>
+                <td className="oi-sno"><span className="oi-row-number">{String(index + 1).padStart(2, "0")}</span></td>
+                <td className="oi-product">
+                  <input className="oi-input oi-item-name" aria-label={`Item name ${index + 1}`} required value={line.item_name} placeholder="Enter item / product name" onChange={e => update(index, "item_name", e.target.value)}/>
+                  <input className="oi-input oi-description" aria-label={`Description ${index + 1}`} value={line.description} placeholder="Add item description (optional)" onChange={e => update(index, "description", e.target.value)}/>
+                </td>
+                <td className="oi-code"><input className="oi-input" aria-label={`Item code ${index + 1}`} value={line.item_code} placeholder="SKU / Code" onChange={e => update(index, "item_code", e.target.value)}/></td>
+                <td className="oi-qty"><input className="oi-input oi-number" aria-label={`Quantity ${index + 1}`} required type="number" min="0.001" step="0.001" value={line.quantity} onChange={e => update(index, "quantity", e.target.value)}/></td>
+                <td className="oi-unit"><input className="oi-input oi-unit-input" aria-label={`Unit ${index + 1}`} value={line.unit} placeholder="Nos" onChange={e => update(index, "unit", e.target.value)}/></td>
+                <td className="oi-rate"><input className="oi-input oi-number" aria-label={`Rate ${index + 1}`} type="number" min="0" step="0.01" value={line.rate} onChange={e => update(index, "rate", e.target.value)}/></td>
+                <td className="oi-discount"><input className="oi-input oi-number" aria-label={`Discount percent ${index + 1}`} type="number" min="0" max="100" step="0.01" value={line.discount_percent} onChange={e => update(index, "discount_percent", e.target.value)}/></td>
+                <td className="oi-tax"><input className="oi-input oi-number" aria-label={`Tax percent ${index + 1}`} type="number" min="0" max="100" step="0.01" value={line.tax_percent} onChange={e => update(index, "tax_percent", e.target.value)}/></td>
+                <td className="oi-amount"><strong>₹{money(lineTotals[index].total)}</strong><small>Incl. tax</small></td>
+                <td className="oi-action"><button type="button" className="oi-remove" aria-label={`Remove item ${index + 1}`} title="Remove item" disabled={value.length === 1} onClick={() => onChange(value.filter((_, i) => i !== index))}><Trash2 size={15}/></button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="order-items-bottom">
+        <button type="button" className="order-items-add order-items-add-secondary" onClick={addLine}><Plus size={15}/> Add another item</button>
+        <div className="order-items-totals">
+          <div><span>Sub Total</span><strong>₹{money(subtotal)}</strong></div>
+          <div><span>Discount</span><strong className="oi-discount-value">− ₹{money(discount)}</strong></div>
+          <div><span>Tax Amount</span><strong>₹{money(tax)}</strong></div>
+          <div className="oi-grand-total"><span><Calculator size={15}/> Grand Total</span><strong>₹{money(total)}</strong></div>
+        </div>
+      </div>
+      <footer className="order-items-footnote">Amounts are calculated automatically from quantity, rate, discount and tax for each item.</footer>
+    </section>
+  );
 }
 
 export const createEmptyOrderItem = emptyLine;

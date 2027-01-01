@@ -44,7 +44,6 @@ export function MasterManagement() {
  },[user]);
  useEffect(()=>{void load();},[load]);
 
- const currentDefinitions=useMemo(()=>definitions.filter(d=>!definitionFilter||d.id===definitionFilter),[definitions,definitionFilter]);
  const selectedDefinition=definitions.find(d=>d.id===definitionFilter)||null;
  const filtered=useMemo(()=>rows.filter(r=>{
   const def=definitions.find(d=>d.id===r.definition_id);
@@ -124,7 +123,7 @@ export function MasterManagement() {
    </div>
   </div>
   {showForm&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setShowForm(false);}}><section className="modal-card master-engine-modal" role="dialog" aria-modal="true" aria-labelledby="master-form-title"><div className="modal-header"><div><span className="workspace-eyebrow">{editing?"UPDATE MASTER":"NEW MASTER RECORD"}</span><h2 id="master-form-title">{editing?"Edit "+(selectedDefinition?.definition_name||"Master"):"Create "+(selectedDefinition?.definition_name||"Master")}</h2></div><button className="icon-button" aria-label="Close form" onClick={()=>setShowForm(false)}><X size={18}/></button></div>
-   <form className="workspace-form" onSubmit={save}><label>Master Definition<select required value={definitionFilter} onChange={e=>{setDefinitionFilter(e.target.value);setForm({name:"",short_code:"",description:"",parent_master_id:""});}}>{definitions.filter(d=>moduleFilter==="all"||d.group_key===moduleFilter).map(d=><option key={d.id} value={d.id}>{d.definition_name}</option>)}</select></label>
+   <form className="workspace-form" onSubmit={save}><label>Master Definition<select required disabled={!!editing} value={definitionFilter} onChange={e=>{setDefinitionFilter(e.target.value);setForm({name:"",short_code:"",description:"",parent_master_id:""});}}>{definitions.filter(d=>moduleFilter==="all"||d.group_key===moduleFilter).map(d=><option key={d.id} value={d.id}>{d.definition_name}</option>)}</select></label>
     <div className="workspace-form-grid"><label>Master Name *<input required maxLength={160} value={form.name||""} onChange={e=>setField("name",e.target.value)}/></label><label>Short Code<input maxLength={40} value={form.short_code||""} onChange={e=>setField("short_code",e.target.value)} placeholder="Optional unique short code"/></label></div>
     {selectedDefinition?.supports_hierarchy&&<label>Parent Master<select value={form.parent_master_id||""} onChange={e=>setField("parent_master_id",e.target.value)}><option value="">No parent / Top level</option>{parentOptions.map(p=><option key={p.id} value={p.id}>{p.master_name}</option>)}</select></label>}
     {dynamicFields.map(field=><label key={field.key}>{field.label}{field.required?" *":""}{field.type==="textarea"?<textarea rows={3} required={field.required} value={form[field.key]||""} onChange={e=>setField(field.key,e.target.value)}/>:field.type==="select"?<select required={field.required} value={form[field.key]||""} onChange={e=>setField(field.key,e.target.value)}><option value="">Select {field.label}</option>{(field.options||[]).map(o=><option key={o}>{o}</option>)}</select>:<input required={field.required} type={["number","date","email","tel"].includes(field.type||"")?field.type:"text"} value={form[field.key]||""} placeholder={field.placeholder} onChange={e=>setField(field.key,e.target.value)}/>}</label>)}

@@ -273,3 +273,20 @@
 .record-document-row.pending{border-style:dashed}
 .record-documents-empty{margin:8px 0 0}
 @media(max-width:640px){.record-documents-head{align-items:flex-start;flex-direction:column}.record-document-add{align-self:flex-start}}
+
+
+/* Phase 6 — HR workflow calculation panels */
+.hr-assist{grid-column:1/-1;display:grid;gap:13px;margin:4px 0 18px;padding:16px;border:1px solid var(--border,#e2e8f0);border-radius:14px;background:var(--surface-soft,#f8fafc)}
+.hr-assist-heading{display:flex;align-items:center;gap:10px;color:var(--text,#0f172a)}
+.hr-assist-heading>div{display:grid;gap:3px}
+.hr-assist-heading strong{font-size:14px}
+.hr-assist-heading span,.hr-assist-note{font-size:12px;color:var(--muted,#64748b)}
+.hr-payroll-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.hr-payroll-grid>div,.hr-attendance-total{display:grid;gap:6px;padding:12px;border:1px solid var(--border,#e2e8f0);border-radius:10px;background:var(--surface,#fff)}
+.hr-payroll-grid span,.hr-attendance-total span{font-size:11px;color:var(--muted,#64748b)}
+.hr-payroll-grid strong,.hr-attendance-total strong{font-size:16px;font-weight:750}
+.hr-payroll-grid .net{border-color:var(--primary,#2563eb);background:var(--primary-soft,#eff6ff)}
+.hr-assist-note{margin:0;line-height:1.5}
+.hr-assist-warning{font-size:12px;color:var(--danger,#b91c1c)}
+.hr-assist .button{justify-self:start}
+@media(max-width:640px){.hr-payroll-grid{grid-template-columns:1fr}.hr-payroll-grid strong{font-size:15px}}

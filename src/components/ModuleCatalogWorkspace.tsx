@@ -8,6 +8,7 @@ import { InventoryLedgerPanel } from "./InventoryLedgerPanel";
 import { AccountingFinancePanel } from "./AccountingFinancePanel";
 import { ItemDetailsTable, createEmptyOrderItem, type OrderItemLine } from "./ItemDetailsTable";
 import { MasterLookupSelect } from "./MasterLookupSelect";
+import { OperationalRecordSelect } from "./OperationalRecordSelect";
 
 type Row={id:string;record_code:string;payload:Record<string,unknown>;status:string;updated_at:string};
 type Workspace={tenant_id:string;company_id:string;branch_id:string|null;company_name:string};
@@ -81,6 +82,8 @@ export function ModuleCatalogWorkspace({module}:{module:ModuleItem}){
  };
  const remove=async(r:Row)=>{if(!supabase||!window.confirm("Delete "+r.record_code+"? This action is audit logged."))return;try{const {error:e}=await supabase.from("business_records").delete().eq("id",r.id);if(e)throw e;setNotice("Record deleted.");await load();}catch(e){setError(e instanceof Error?e.message:"Unable to delete record.");}};
  const renderField=(f:FieldSpec)=>{
+  const operationalSource=["customer","supplier","employee","item","product","warehouse","account_code","bank_account","vehicle","project"].includes(f.key)?f.key:undefined;
+  if(operationalSource&&workspace)return <OperationalRecordSelect key={f.key} source={operationalSource} tenantId={workspace.tenant_id} companyId={workspace.company_id} label={f.label} required={f.required} value={form[f.key]??""} onChange={next=>setForm(v=>({...v,[f.key]:next}))}/>;
   const definitionKey=f.key==="category"?(module.id==="inventory"?"item_category":module.id==="assets"?"asset_category":module.id==="documents"?"document_category":undefined):masterLookupKeys[f.key];
   if(definitionKey&&workspace)return <MasterLookupSelect key={f.key} definitionKey={definitionKey} tenantId={workspace.tenant_id} companyId={workspace.company_id} label={f.label} required={f.required} value={form[f.key]??""} onChange={next=>setForm(v=>({...v,[f.key]:next}))}/>;
   return <label key={f.key}>{f.label}{f.required?" *":""}{f.kind==="textarea"?<textarea rows={3} required={f.required} value={form[f.key]??""} placeholder={f.placeholder} onChange={e=>setForm(v=>({...v,[f.key]:e.target.value}))}/>:f.kind==="select"?<select required={f.required} value={form[f.key]??""} onChange={e=>setForm(v=>({...v,[f.key]:e.target.value}))}><option value="">Select {f.label}</option>{(f.options??[]).map(o=><option key={o}>{o}</option>)}</select>:<input required={f.required} type={f.kind??"text"} step={f.step} value={form[f.key]??""} placeholder={f.placeholder} onChange={e=>setForm(v=>({...v,[f.key]:e.target.value}))}/>}</label>;

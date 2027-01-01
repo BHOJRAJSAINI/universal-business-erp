@@ -31,7 +31,7 @@ const masterLookupKeys:Record<string,string>={
  branch_type:"branch_type",country:"country",state:"state",city:"city",business_location:"business_location",
  bank:"bank",bank_account_type:"bank_account_type",payment_terms:"payment_terms",supplier_category:"supplier_category",
  supplier_type:"supplier_type",sales_channel:"sales_channel",price_list:"price_list",discount_type:"discount_type",
- pos_terminal_type:"pos_terminal_type",stock_valuation:"stock_valuation",item_group:"item_group",item_variant:"item_variant",
+ pos_terminal_type:"pos_terminal_type",stock_valuation:"stock_valuation",item_variant:"item_variant",
  place_of_supply:"place_of_supply",port:"port",customs_document_type:"customs_document_type",kpi_category:"kpi_category",
  report_category:"report_category",project_type:"project_type",project_phase:"project_phase"
 };

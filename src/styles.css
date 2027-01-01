@@ -255,3 +255,21 @@
 .master-import-inline small{font-size:10px;color:#9293a4}
 @media(max-width:900px){.master-engine-layout{grid-template-columns:1fr}.master-engine-sidebar{max-height:180px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.master-engine-sidebar>strong{grid-column:1/-1}.master-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.master-filter-row{align-items:stretch}.master-filter-row select{max-width:none;flex:1}.master-pagination{align-items:flex-start;flex-direction:column}.master-engine-modal .workspace-form{grid-template-columns:1fr}.master-engine-modal .workspace-form>label,.master-engine-modal .workspace-form>label:first-child,.master-engine-modal .workspace-form>label:nth-last-child(3),.master-engine-modal .master-import-inline,.master-engine-modal .workspace-error,.master-engine-modal .modal-actions,.master-engine-modal .workspace-form-grid{grid-column:1}.master-toolbar-actions{width:100%}}
+
+
+/* Secure operational-master document attachments */
+.record-documents{grid-column:1/-1;margin:8px 0 18px;padding:16px;border:1px solid var(--border,#e5e7eb);border-radius:14px;background:var(--surface-soft,#f8fafc)}
+.record-documents-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px}
+.record-documents-head>div{display:grid;gap:4px}
+.record-documents-head strong{display:flex;align-items:center;gap:8px;font-size:14px}
+.record-documents-head span,.record-documents-empty{font-size:12px;color:var(--muted,#64748b)}
+.record-document-add{position:relative;overflow:hidden;white-space:nowrap}
+.record-document-add input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.record-document-row{display:flex;align-items:center;gap:10px;padding:9px 10px;margin-top:7px;border:1px solid var(--border,#e5e7eb);border-radius:10px;background:var(--surface,#fff)}
+.record-document-row>div{display:grid;gap:3px;min-width:0;flex:1}
+.record-document-row strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.record-document-row small{font-size:11px;color:var(--muted,#64748b)}
+.record-document-row button{display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--border,#e5e7eb);border-radius:8px;background:transparent;cursor:pointer}
+.record-document-row.pending{border-style:dashed}
+.record-documents-empty{margin:8px 0 0}
+@media(max-width:640px){.record-documents-head{align-items:flex-start;flex-direction:column}.record-document-add{align-self:flex-start}}

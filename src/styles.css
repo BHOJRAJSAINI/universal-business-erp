@@ -290,3 +290,15 @@
 .hr-assist-warning{font-size:12px;color:var(--danger,#b91c1c)}
 .hr-assist .button{justify-self:start}
 @media(max-width:640px){.hr-payroll-grid{grid-template-columns:1fr}.hr-payroll-grid strong{font-size:15px}}
+
+
+/* Finance Full & Final approval queue */
+.finance-fnf-panel{margin-top:18px}
+.finance-fnf-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.finance-fnf-actions .button{white-space:nowrap}
+.finance-fnf-payment{display:grid;gap:8px;min-width:220px;margin-top:10px;padding:12px;border:1px solid var(--border,#e2e8f0);border-radius:10px;background:var(--surface-soft,#f8fafc)}
+.finance-fnf-payment label{display:grid;gap:4px;font-size:12px;color:var(--muted,#64748b)}
+.finance-fnf-payment input{min-width:0;width:100%;padding:8px 10px;border:1px solid var(--border,#cbd5e1);border-radius:8px;background:var(--surface,#fff);color:var(--text,#0f172a)}
+.finance-fnf-payment>div{display:flex;gap:8px;flex-wrap:wrap}
+.finance-fnf-panel .workspace-table td{vertical-align:top}
+@media(max-width:760px){.finance-fnf-actions{min-width:180px}.finance-fnf-payment{min-width:180px}}

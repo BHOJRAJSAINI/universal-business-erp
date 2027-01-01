@@ -11,7 +11,7 @@ A production-oriented, multi-company, multi-branch, multi-industry SaaS ERP plat
 - **Backend/API:** Cloudflare Workers for privileged business workflows and integrations.
 - **File storage:** Supabase Storage private bucket (`erp-private-documents`) with tenant-scoped RLS policies.
 - **Async processing:** Cloudflare Queues.
-- **Hosting/CDN:** Cloudflare or Vercel.
+- **Hosting/CDN:** Cloudflare Pages (`universal-business-erp.pages.dev`).
 
 Firebase Authentication and Firebase SQL Connect are not part of this architecture.
 
@@ -22,9 +22,10 @@ Create a local `.env.local` from `.env.example` and set:
 ```dotenv
 VITE_SUPABASE_URL=https://rtpjqblsobbvqtrbhxtz.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+VITE_ERP_API_BASE_URL=https://universal-business-erp-api.bhojrajsaini29.workers.dev
 ```
 
-Use only the publishable key in browser code. Never expose a Supabase secret/service-role key in frontend variables, source control, or client bundles. Store privileged keys as server-side Cloudflare Worker secrets.
+Cloudflare Pages production and preview environments are configured with the Supabase URL, publishable key, and API base URL. Use only the publishable key in browser code. Never expose a Supabase secret/service-role key in frontend variables, source control, or client bundles. Store privileged keys as server-side Cloudflare Worker secrets.
 
 ## Security principles
 
@@ -64,6 +65,12 @@ npm run dev
 
 Configure the Supabase URL and publishable key from the Supabase project's Connect panel. Do not commit `.env.local`.
 
+## Cloudflare deployment
+
+The Cloudflare Pages project `universal-business-erp` is connected to this GitHub repository. Production deploys from `main`; preview deployments are enabled for branches. Build command: `npm run build`; output directory: `dist`.
+
+The API is hosted separately on the Cloudflare Worker `universal-business-erp-api`. PostgreSQL and private file storage remain on Supabase in Mumbai.
+
 ## Provisioning status
 
-The Supabase project `universal-business-erp` has been created in Mumbai. Database schema and private document storage are provisioned. Auth provider settings, remaining Cloudflare integrations, secrets, and production deployment must be configured and verified separately.
+Supabase schema and private document storage are provisioned. Cloudflare Pages hosting is configured. Production build and authenticated end-to-end CRUD, tenant-isolation, and private-file tests must pass before the application is considered fully production-accepted.

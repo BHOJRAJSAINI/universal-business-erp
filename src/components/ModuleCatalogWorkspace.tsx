@@ -4,6 +4,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { supabase } from "../lib/supabase";
 import type { ModuleItem } from "../data/modules";
 import { fieldsFor,submodulesFor,type FieldSpec } from "../data/moduleCatalog";
+import { InventoryLedgerPanel } from "./InventoryLedgerPanel";
 
 type Row={id:string;record_code:string;payload:Record<string,unknown>;status:string;updated_at:string};
 type Workspace={tenant_id:string;company_id:string;branch_id:string|null;company_name:string};
@@ -51,6 +52,7 @@ export function ModuleCatalogWorkspace({module}:{module:ModuleItem}){
  const renderField=(f:FieldSpec)=><label key={f.key}>{f.label}{f.required?" *":""}{f.kind==="textarea"?<textarea rows={3} required={f.required} value={form[f.key]??""} placeholder={f.placeholder} onChange={e=>setForm(v=>({...v,[f.key]:e.target.value}))}/>:f.kind==="select"?<select required={f.required} value={form[f.key]??""} onChange={e=>setForm(v=>({...v,[f.key]:e.target.value}))}><option value="">Select {f.label}</option>{(f.options??[]).map(o=><option key={o}>{o}</option>)}</select>:<input required={f.required} type={f.kind??"text"} step={f.step} value={form[f.key]??""} placeholder={f.placeholder} onChange={e=>setForm(v=>({...v,[f.key]:e.target.value}))}/>}</label>;
  return <section className="workspace-card module-catalog-workspace">
   <div className="workspace-toolbar"><div><span className="workspace-eyebrow">{module.name.toUpperCase()}</span><h2>{current.name} Register</h2><p>{workspace?.company_name??"Company workspace"} · {rows.length} records · Dedicated submodule register</p></div><button className="button button-primary" onClick={openNew}><Plus size={16}/> Add {current.name.replace(/s$/,"")}</button></div>
+  {module.id==="inventory"&&<InventoryLedgerPanel/>}
   <div className="catalog-subnav">{subs.map(s=><button key={s.id} className={s.id===subId?"active":""} onClick={()=>{setSubId(s.id);setSearch("");setOpen(false);}}>{s.name}</button>)}</div>
   {notice&&<div className="workspace-success"><CheckCircle2 size={16}/>{notice}</div>}{error&&<div className="workspace-error"><AlertCircle size={16}/>{error}</div>}
   <div className="workspace-register-tools"><div className="workspace-search"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder={"Search "+current.name.toLowerCase()+" records…"}/></div><button className="button button-light" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> Refresh</button></div>

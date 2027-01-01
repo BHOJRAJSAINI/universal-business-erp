@@ -177,3 +177,22 @@
 .module-catalog-workspace .workspace-table td{max-width:220px;overflow:hidden;text-overflow:ellipsis}
 .module-catalog-workspace .workspace-table td:nth-child(n+3):nth-last-child(n+3){font-size:11px;color:#77788c}
 @media(max-width:650px){.catalog-form{padding:17px;max-height:96vh}.catalog-form .workspace-modal-head{top:-17px}.catalog-form .workspace-modal-actions{bottom:-17px}.catalog-fields{grid-template-columns:1fr}.catalog-fields label:has(textarea){grid-column:auto}}
+
+
+/* Inventory ledger overview */
+.inventory-ledger-panel{margin:16px 0 20px;padding:18px;border:1px solid #e7e8f1;border-radius:14px;background:linear-gradient(145deg,#fff 0%,#fbfbff 100%)}
+.inventory-ledger-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0 18px}
+.inventory-ledger-metrics>div{display:flex;flex-direction:column;gap:9px;padding:13px;border:1px solid #e9eaf2;border-radius:10px;background:#fff}
+.inventory-ledger-metrics span{display:flex;align-items:center;gap:7px;font-size:10px;font-weight:650;color:#77798e}
+.inventory-ledger-metrics strong{font-size:21px;letter-spacing:-.5px;color:#37394f;font-variant-numeric:tabular-nums}
+.inventory-ledger-columns{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.5fr);gap:16px;margin-bottom:18px}
+.inventory-ledger-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0;font-size:12px;color:#45465c}
+.inventory-ledger-heading span{font-size:10px;font-weight:500;color:#898a9d}
+.inventory-warehouse-list{display:grid;gap:8px}
+.inventory-warehouse-list>div{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid #e9eaf2;border-radius:9px;background:#fff}
+.inventory-warehouse-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#f1f0ff;color:#675bd0}
+.inventory-warehouse-list>div>span:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.inventory-warehouse-list strong{font-size:11px;color:#45465c}.inventory-warehouse-list small{font-size:9px;color:#898a9d}
+.inventory-warehouse-list em{font-size:9px;font-style:normal;font-weight:700;color:#4d7b64;background:#edf8f1;border-radius:20px;padding:4px 7px}
+@media(max-width:900px){.inventory-ledger-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.inventory-ledger-columns{grid-template-columns:1fr}}
+@media(max-width:520px){.inventory-ledger-panel{padding:12px}.inventory-ledger-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.inventory-ledger-metrics strong{font-size:18px}}

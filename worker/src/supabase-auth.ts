@@ -8,7 +8,7 @@ export async function verifySupabaseAccessToken(token:string,env:Env):Promise<Su
  if(!projectUrl||!publishableKey)throw new Error("Supabase authentication is not configured");
  let parsed:URL;try{parsed=new URL(projectUrl);}catch{throw new Error("Supabase project URL is invalid");}
  if(parsed.protocol!=="https:"||!parsed.hostname.endsWith(".supabase.co"))throw new Error("Supabase project URL is invalid");
- let response:Response;try{response=await fetch(new URL("/auth/v1/user",projectUrl),{method:"GET",headers:{apikey:publishableKey,authorization:\`Bearer \${token}\`,accept:"application/json"},signal:AbortSignal.timeout(8000)});}catch{throw new SupabaseAuthUnavailableError("Supabase Auth service is temporarily unavailable");}
+ let response:Response;try{response=await fetch(new URL("/auth/v1/user",projectUrl),{method:"GET",headers:{apikey:publishableKey,authorization:"Bearer "+token,accept:"application/json"},signal:AbortSignal.timeout(8000)});}catch{throw new SupabaseAuthUnavailableError("Supabase Auth service is temporarily unavailable");}
  if(response.status===401||response.status===403)throw new Error("Supabase access token is invalid or expired");
  if(!response.ok)throw new SupabaseAuthUnavailableError("Supabase Auth service is temporarily unavailable");
  const user=await response.json() as SupabaseUser;if(!user.id||!/^[0-9a-f-]{36}$/i.test(user.id))throw new Error("Supabase returned an invalid user identity");

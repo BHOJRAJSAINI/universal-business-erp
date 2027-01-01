@@ -83,7 +83,7 @@ export function ModuleCatalogWorkspace({module}:{module:ModuleItem}){
    if(current.id==="supplier"&&!str(payload.name).trim())payload.name=str(payload.legal_name)||str(payload.trade_name);
    if(current.id==="item"&&!str(payload.name).trim())payload.name=str(payload.item_name)||str(payload.sku);
    if(module.id==="hr"&&current.id==="attendance"){
-    const toMinutes=(value:unknown)=>{const raw=str(value);if(!/^\\d{2}:\\d{2}$/.test(raw))return null;const [h,m]=raw.split(":").map(Number);return h<24&&m<60?h*60+m:null;};
+    const toMinutes=(value:unknown)=>{const raw=str(value);if(!/^\d{2}:\d{2}$/.test(raw))return null;const [h,m]=raw.split(":").map(Number);return h<24&&m<60?h*60+m:null;};
     if(payload.check_in&&payload.check_out){const start=toMinutes(payload.check_in),end=toMinutes(payload.check_out);if(start===null||end===null||end<=start)throw new Error("Enter a valid check-in and a later check-out time.");const breakMinutes=Number(payload.break_minutes)||0;if(breakMinutes<0||breakMinutes>=end-start)throw new Error("Break duration must be less than the shift duration.");payload.total_hours=((end-start-breakMinutes)/60).toFixed(2);}
    }
    if(module.id==="hr"&&current.id==="leave"){

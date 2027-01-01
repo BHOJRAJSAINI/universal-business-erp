@@ -78,7 +78,8 @@ const profiles:Record<string,FieldSpec[]> = {
  party:[{key:"party_type",label:"Party Type",kind:"select",options:["Customer","Supplier","Vendor","Partner","Other"]},{key:"contact_person",label:"Contact Person"},{key:"email",label:"Email",kind:"email"},{key:"phone",label:"Phone",kind:"tel"},{key:"gstin",label:"GSTIN"},{key:"billing_address",label:"Billing Address",kind:"textarea"}]
 };
 export function fieldsFor(profile:string,submoduleId=""):FieldSpec[]{
- const merged=[...base,...(profiles[profile]??profiles.document),...(submoduleFields[submoduleId]??[])];
+ const useGenericBase=!(profile==="employee"&&submoduleId==="employee"&&(submoduleFields[submoduleId]?.length??0)>0);
+ const merged=[...(useGenericBase?base:[]),...(profiles[profile]??profiles.document),...(submoduleFields[submoduleId]??[])];
  const unique=new Map<string,FieldSpec>();
  for(const field of merged) unique.set(field.key,field);
  unique.set("status",{key:"status",label:"Status",kind:"select",options:["Draft","Active","Pending","Approved","Completed","On Hold","Rejected","Cancelled","Inactive","Archived"]});

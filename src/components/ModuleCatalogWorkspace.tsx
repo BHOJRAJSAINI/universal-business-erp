@@ -100,7 +100,7 @@ export function ModuleCatalogWorkspace({module}:{module:ModuleItem}){
     if(candidateError)throw candidateError;
     if(candidate){draft.first_name=String(candidate.payload.first_name||"");draft.middle_name=String(candidate.payload.middle_name||"");draft.last_name=String(candidate.payload.last_name||"");draft.personal_email=String(candidate.payload.email||"");draft.mobile=String(candidate.payload.mobile||"");}
    }
-   setWorkflowSource(r);setPendingWorkflowDraft({target:next.target,draft,source:r});setSubId(next.target);setError("");setNotice(next.reason+" — next-stage form opened with linked reference "+r.record_code+".");
+   setWorkflowSource({...r,payload:{...r.payload,__source_entity_type:current.id}});setPendingWorkflowDraft({target:next.target,draft,source:r});setSubId(next.target);setError("");setNotice(next.reason+" — next-stage form opened with linked reference "+r.record_code+".");
   }catch(e){setError(e instanceof Error?e.message:"Unable to prepare the linked HR stage.");}
  };
  useEffect(()=>{
@@ -112,7 +112,7 @@ export function ModuleCatalogWorkspace({module}:{module:ModuleItem}){
   try{
    for(const f of fields){if(f.required&&!str(form[f.key]).trim())throw new Error(f.label+" is required.");if(f.kind==="number"&&str(form[f.key]).trim()&&(!Number.isFinite(Number(form[f.key]))||Number(form[f.key])<0))throw new Error(f.label+" must be a valid non-negative number.");}
    const payload:Record<string,unknown>=Object.fromEntries(fields.map(f=>[f.key,str(form[f.key]).trim()||null]));
-   if(module.id==="hr"&&workflowSource){payload.workflow_source_id=workflowSource.id;payload.workflow_source_code=workflowSource.record_code;payload.workflow_source_type=workflowSource.payload.workflow_source_type||current.id;payload.workflow_chain_id=workflowSource.payload.workflow_chain_id||workflowSource.id;}
+   if(module.id==="hr"&&workflowSource){payload.workflow_source_id=workflowSource.id;payload.workflow_source_code=workflowSource.record_code;payload.workflow_source_type=workflowSource.payload.__source_entity_type||current.id;payload.workflow_chain_id=workflowSource.payload.workflow_chain_id||workflowSource.id;}
    const supportsDocuments=["customer","supplier","item","employee","candidate","offer"].includes(current.id);
    if(supportsDocuments){for(const file of pendingFiles){if(file.size>10*1024*1024)throw new Error(file.name+" exceeds the 10 MB file limit.");if(!DOCUMENT_MIME_TYPES.includes(file.type))throw new Error(file.name+" has an unsupported file type.");}}
    if(current.id==="employee"&&!str(payload.name).trim())payload.name=[payload.first_name,payload.middle_name,payload.last_name].filter(Boolean).join(" ");

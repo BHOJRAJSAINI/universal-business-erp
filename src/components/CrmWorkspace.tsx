@@ -14,6 +14,7 @@ const blank = (): LeadForm => ({ lead_name:"",company_name:"",contact_person:"",
 const stages = ["New","Contacted","Qualified","Proposal","Negotiation","Won","Lost"];
 const money = (value: unknown) => Number(value || 0).toLocaleString("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0});
 const value = (v: unknown) => v == null ? "" : String(v);
+const localDateKey = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
 
 export function CrmWorkspace() {
   const { user } = useAuth();
@@ -67,6 +68,12 @@ export function CrmWorkspace() {
   const activeLeads=leads.filter(x=>x.status==="active"&&x.payload.stage!=="Won"&&x.payload.stage!=="Lost").length;
   const pipeline=leads.filter(x=>x.status==="active"&&!["Won","Lost"].includes(x.payload.stage??"")).reduce((sum,x)=>sum+Number(x.payload.estimated_value||0),0);
   const won=leads.filter(x=>x.payload.stage==="Won").length;
+  const todayKey=localDateKey();
+  const reminderLeads=useMemo(()=>leads
+    .filter(lead=>lead.status==="active"&&lead.payload.next_followup_date&&!["Won","Lost"].includes(lead.payload.stage??""))
+    .sort((a,b)=>(a.payload.next_followup_date??"").localeCompare(b.payload.next_followup_date??"")), [leads]);
+  const overdueCount=reminderLeads.filter(lead=>(lead.payload.next_followup_date??"")<todayKey).length;
+  const dueTodayCount=reminderLeads.filter(lead=>lead.payload.next_followup_date===todayKey).length;
 
   const openNew=()=>{setEditing(null);setForm(blank());setError("");setNotice("");setFormOpen(true);};
   const openEdit=(lead:Lead)=>{const p=lead.payload;setEditing(lead);setForm({
@@ -126,7 +133,17 @@ export function CrmWorkspace() {
       <article><span><Users size={17}/> Active Leads</span><strong>{activeLeads}</strong><small>Open prospects</small></article>
       <article><span><TrendingUp size={17}/> Open Pipeline</span><strong>{money(pipeline)}</strong><small>Estimated opportunity value</small></article>
       <article><span><CheckCircle2 size={17}/> Won Deals</span><strong>{won}</strong><small>Converted opportunities</small></article>
+      <article><span><Clock size={17}/> Follow-ups Due</span><strong>{overdueCount+dueTodayCount}</strong><small>{overdueCount} overdue · {dueTodayCount} due today</small></article>
     </div>
+    <section className="crm-reminder-panel">
+      <div className="crm-reminder-heading"><div><span className="workspace-eyebrow">SALES ACTION CENTER</span><h3>Follow-up Reminders</h3><p>Track overdue and upcoming lead follow-ups in one place.</p></div><span className="crm-reminder-count">{reminderLeads.length} scheduled</span></div>
+      {reminderLeads.length===0?<div className="crm-reminder-empty">No follow-up dates scheduled. Add a next follow-up date to a lead or record a new activity.</div>
+      :<div className="crm-reminder-list">{reminderLeads.slice(0,8).map(lead=>{
+        const date=lead.payload.next_followup_date??"";
+        const state=date<todayKey?"Overdue":date===todayKey?"Due today":"Upcoming";
+        return <div className="crm-reminder-row" key={lead.id}><div className="crm-reminder-date"><strong>{new Date(date+"T00:00:00").toLocaleDateString("en-IN",{day:"2-digit"})}</strong><small>{new Date(date+"T00:00:00").toLocaleDateString("en-IN",{month:"short",year:"numeric"})}</small></div><div className="crm-reminder-copy"><strong>{value(lead.payload.lead_name)}</strong><small>{lead.record_code} · {value(lead.payload.assigned_to)||"Unassigned"}{lead.payload.next_followup_time?" · "+lead.payload.next_followup_time:""}</small></div><span className={"crm-reminder-state "+(state==="Overdue"?"is-overdue":state==="Due today"?"is-today":"is-upcoming")}>{state}</span><button type="button" className="button button-light" onClick={()=>void openFollowups(lead)}>Open follow-up</button></div>;
+      })}</div>}
+    </section>
     <div className="workspace-register-tools"><div className="workspace-search"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search lead, company, contact, email or phone"/></div>
       <label className="crm-filter"><Filter size={15}/><select value={stageFilter} onChange={e=>setStageFilter(e.target.value)}><option>All</option>{stages.map(s=><option key={s}>{s}</option>)}</select></label>
       <button className="button button-light" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> Refresh</button></div>

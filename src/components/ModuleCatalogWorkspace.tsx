@@ -15,7 +15,9 @@ export function ModuleCatalogWorkspace({module}:{module:ModuleItem}){
  const [workspace,setWorkspace]=useState<Workspace|null>(null);const [rows,setRows]=useState<Row[]>([]);
  const [loading,setLoading]=useState(true);const [saving,setSaving]=useState(false);const [search,setSearch]=useState("");
  const [error,setError]=useState("");const [notice,setNotice]=useState("");const [open,setOpen]=useState(false);const [editing,setEditing]=useState<Row|null>(null);
- const fields=useMemo(()=>fieldsFor(current.profile),[current.profile]);const [form,setForm]=useState<Record<string,string>>({});
+ const fields=useMemo(()=>fieldsFor(current.profile,current.id),[current.profile,current.id]);const [form,setForm]=useState<Record<string,string>>({});
+ const registerFields=useMemo(()=>fields.filter(f=>!["name","reference","description","owner","document_date","due_date","amount","status"].includes(f.key)).slice(0,4),[fields]);
+ useEffect(()=>{setSubId(subs[0]?.id??"general");setOpen(false);setSearch("");},[module.id]);
  const moduleKey=module.id.replace(/-/g,"_");
  const load=useCallback(async()=>{
   if(!supabase||!user){setLoading(false);return;}setLoading(true);setError("");

@@ -6,6 +6,7 @@ import {
   Sparkles, TrendingUp, Users, Wallet, X, type LucideIcon,
 } from "lucide-react";
 import { modules, industries } from "./data/modules";
+import { ModuleWorkspace } from "./components/ModuleWorkspace";
 import { useAuth } from "./auth/AuthProvider";
 
 const iconMap: Record<string, LucideIcon> = {
@@ -80,8 +81,7 @@ export default function App() {
             <div className="welcome-actions"><button className="button button-light"><Download size={16}/> Export</button><button className="button button-primary" onClick={() => setActive("masters")}><Plus size={17}/> Quick create</button></div>
           </div>
 
-          {active !== "dashboard" && <div className="module-notice"><Sparkles size={18}/><div><strong>Module workspace foundation</strong><p>Navigation and module directory are ready. Transaction registers, validated forms, permissions and live database connections will be delivered in their respective phases. No sample transaction below is stored in a live database.</p></div></div>}
-
+          {active !== "dashboard" ? <ModuleWorkspace module={selected}/> : <>
           <div className="toolbar-row"><div className="section-title">Performance overview <span className="soft-tag">SAMPLE UI DATA</span></div><button className="button button-light period-button"><Filter size={15}/><select value={period} onChange={(e) => setPeriod(e.target.value)} aria-label="Reporting period"><option>Last 30 days</option><option>This month</option><option>This quarter</option></select><ChevronDown size={14}/></button></div>
           <section className="metric-grid">
             {metrics.map((metric) => {const Icon = metric.icon;return <article className="metric-card" key={metric.label}><div className="metric-top"><span>{metric.label}</span><div className={`metric-icon ${metric.tint}`}><Icon size={18}/></div></div><div className="metric-value">{metric.value}</div><div className="metric-foot"><span className={metric.trend === "up" ? "positive" : "negative"}>{metric.trend === "up" ? <ArrowUpRight size={14}/> : <ArrowDownRight size={14}/>} {metric.change}</span><span>{metric.note}</span></div></article>})}
@@ -96,6 +96,7 @@ export default function App() {
           <section className="panel transactions-panel"><div className="panel-heading"><div><h2>Recent transactions</h2><p>Latest invoice activity across your business</p></div><button className="text-button" onClick={() => setActive("sales")}>View sales module <ChevronRight size={15}/></button></div><div className="table-wrap"><table><thead><tr><th>INVOICE</th><th>CUSTOMER</th><th>DATE</th><th>AMOUNT</th><th>STATUS</th><th/></tr></thead><tbody>{transactions.map((row) => <tr key={row.id}><td className="invoice-id">{row.id}</td><td><div className="customer-cell"><span className={`customer-avatar ${row.color}`}>{row.initials}</span>{row.customer}</div></td><td>{row.date}</td><td className="amount-cell">{row.amount}</td><td><span className={`status status-${row.status.toLowerCase()}`}>{row.status}</span></td><td><button className="icon-button row-more" aria-label={`More actions for ${row.id}`}><MoreHorizontal size={17}/></button></td></tr>)}</tbody></table></div><div className="table-disclaimer">Sample preview records only — not connected to a live company ledger.</div></section>
 
           <section className="industry-strip"><div><div className="eyebrow">BUILT FOR YOUR BUSINESS</div><h2>One platform. 15 industry solutions.</h2><p>Activate the workflows that match your business model.</p></div><div className="industry-tags">{industries.slice(0, 8).map((name) => <span key={name}>{name}</span>)}<span className="more-industries">+7 more</span></div></section>
+          </>}
           <footer className="footer"><span>© 2026 Universal Business ERP</span><span>Secure workspace foundation <span className="footer-dot">•</span> v0.1.0</span></footer>
         </div>
       </main>

@@ -79,6 +79,8 @@ export function ModuleCatalogWorkspace({module}:{module:ModuleItem}){
    else{
     const prefix=(current.id.replace(/[^a-z0-9]/gi,"").slice(0,5)||"DOC").toUpperCase()+"-";
     const {data:code,error:ne}=await supabase.rpc("next_document_number",{p_tenant_id:workspace.tenant_id,p_company_id:workspace.company_id,p_branch_id:workspace.branch_id,p_document_type:(moduleKey+"_"+current.id).toUpperCase(),p_prefix:prefix,p_padding:5});if(ne)throw ne;
+    const autoCodeField:Record<string,string>={customer:"customer_code",supplier:"supplier_code",item:"sku",employee:"employee_id"};
+    const codeField=autoCodeField[current.id];if(codeField&&!str(payload[codeField]).trim())payload[codeField]=code;
     const {error:ie}=await supabase.from("business_records").insert({tenant_id:workspace.tenant_id,company_id:workspace.company_id,branch_id:workspace.branch_id,module_key:moduleKey,entity_type:current.id,record_code:code,payload,status:status.toLowerCase().replace(/\s+/g,"_"),created_by:user.id,updated_by:user.id});if(ie)throw ie;setNotice("Record created with automatic code "+code+".");
    }
    setOpen(false);await load();

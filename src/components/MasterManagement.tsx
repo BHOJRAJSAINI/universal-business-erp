@@ -102,11 +102,14 @@ export function MasterManagement() {
         throw new Error("Rate must be between 0 and 100.");
       }
       if (payload.is_default) {
-        const { error: clearError } = await supabase.from("business_records").update({
-          payload: { is_default: false }, updated_by: user.id,
-        }).eq("tenant_id", workspace.tenant_id).eq("company_id", workspace.company_id)
-          .eq("module_key", "masters").eq("entity_type", "master");
-        if (clearError) throw clearError;
+        const previousDefaults = rows.filter(row => row.id !== editing?.id
+          && row.payload.master_type === form.master_type && row.payload.is_default);
+        for (const previous of previousDefaults) {
+          const { error: clearError } = await supabase.from("business_records")
+            .update({ payload: { ...previous.payload, is_default: false }, updated_by: user.id })
+            .eq("id", previous.id);
+          if (clearError) throw clearError;
+        }
       }
       if (editing) {
         const { error: updateError } = await supabase.from("business_records")

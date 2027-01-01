@@ -1,16 +1,1 @@
-import { describe, expect, it } from "vitest";
-import { readBearerToken } from "./firebase-auth";
-
-describe("Firebase bearer token extraction", () => {
-  it("extracts a bearer token case-insensitively", () => {
-    const request = new Request("https://erp.example/v1/me", { headers: { authorization: "bEaReR abc.def.ghi" } });
-    expect(readBearerToken(request)).toBe("abc.def.ghi");
-  });
-  it("rejects missing authorization", () => {
-    expect(readBearerToken(new Request("https://erp.example/v1/me"))).toBeNull();
-  });
-  it("rejects non-bearer authorization schemes", () => {
-    const request = new Request("https://erp.example/v1/me", { headers: { authorization: "Basic abc" } });
-    expect(readBearerToken(request)).toBeNull();
-  });
-});
+import{describe,expect,it}from"vitest";import{readBearerToken,verifySupabaseAccessToken}from"./supabase-auth";describe("Supabase bearer token handling",()=>{it("extracts bearer tokens case-insensitively",()=>{expect(readBearerToken(new Request("https://erp.example",{headers:{authorization:"bEaReR abc.def.ghi"}}))).toBe("abc.def.ghi");});it("rejects missing and non-bearer authorization",()=>{expect(readBearerToken(new Request("https://erp.example"))).toBeNull();expect(readBearerToken(new Request("https://erp.example",{headers:{authorization:"Basic abc"}}))).toBeNull();});it("fails closed when Supabase is not configured",async()=>{await expect(verifySupabaseAccessToken("a.b.c",{})).rejects.toThrow("not configured");});it("rejects malformed tokens before key retrieval",async()=>{await expect(verifySupabaseAccessToken("not-a-jwt",{SUPABASE_URL:"https://example.supabase.co"})).rejects.toThrow("Invalid bearer token");});});

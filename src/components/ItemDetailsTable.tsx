@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import { Plus, Trash2, Package2, Calculator } from "lucide-react";
+import { supabase } from "../lib/supabase";
 import "./ItemDetailsTable.css";
 
 export type OrderItemLine = {
@@ -21,13 +23,42 @@ const money = (value: number) => value.toLocaleString("en-IN", {
   minimumFractionDigits: 2, maximumFractionDigits: 2,
 });
 
+type ItemMasterOption = { name:string; code:string; unit:string; salesRate:string; purchaseRate:string; taxRate:string };
+
 export function ItemDetailsTable({
-  value, onChange, purchase,
+  value, onChange, purchase, tenantId, companyId,
 }: {
   value: OrderItemLine[];
   onChange: (next: OrderItemLine[]) => void;
   purchase: boolean;
+  tenantId: string;
+  companyId: string;
 }) {
+  const [catalog,setCatalog] = useState<ItemMasterOption[]>([]);
+  const [catalogLoading,setCatalogLoading] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      if (!supabase || !tenantId || !companyId) { setCatalog([]); return; }
+      setCatalogLoading(true);
+      try {
+        const { data, error } = await supabase.from("business_records").select("record_code,payload").eq("tenant_id",tenantId).eq("company_id",companyId).eq("module_key","inventory").eq("entity_type","item").eq("status","active").order("updated_at",{ascending:false}).limit(500);
+        if (error) throw error;
+        const options = (data ?? []).map((row:any) => {
+          const p = (row.payload ?? {}) as Record<string,unknown>;
+          return { name:String(p.name || p.item_name || p.product_name || p.sku || row.record_code), code:String(p.sku || row.record_code), unit:String(p.unit || p.sales_unit || p.purchase_unit || "Nos"), salesRate:String(p.sales_rate ?? p.mrp ?? "0"), purchaseRate:String(p.purchase_rate ?? "0"), taxRate:String(p.tax_rate ?? "0") };
+        });
+        if (active) setCatalog(options);
+      } catch { if (active) setCatalog([]); }
+      finally { if (active) setCatalogLoading(false); }
+    };
+    void load();
+    return () => { active = false; };
+  },[tenantId,companyId]);
+  const chooseCatalogItem = (index:number, name:string) => {
+    const match = catalog.find(item => item.name.toLowerCase() === name.trim().toLowerCase() || item.code.toLowerCase() === name.trim().toLowerCase());
+    onChange(value.map((line,i) => i === index ? { ...line, item_name:name, ...(match ? { item_code:match.code, unit:match.unit, rate:purchase ? match.purchaseRate : match.salesRate, tax_percent:match.taxRate } : {}) } : line));
+  };
   const update = (index: number, key: keyof OrderItemLine, next: string) =>
     onChange(value.map((line, i) => i === index ? { ...line, [key]: next } : line));
   const lineTotals = value.map(line => {
@@ -59,8 +90,10 @@ export function ItemDetailsTable({
         </button>
       </header>
 
+      <datalist id="erp-item-master-options">{catalog.map(item=><option key={item.code} value={item.name} label={`${item.code} · ${item.unit}`}/>)}</datalist>
+
       <div className="order-items-toolbar">
-        <span><strong>{value.length}</strong> {value.length === 1 ? "item row" : "item rows"}</span>
+        <span><strong>{value.length}</strong> {value.length === 1 ? "item row" : "item rows"}{catalogLoading ? " · Loading item master…" : catalog.length ? ` · ${catalog.length} active master items available` : " · No active item masters found"}</span>
         <span className="order-items-currency">All amounts in INR (₹)</span>
       </div>
 
@@ -85,8 +118,8 @@ export function ItemDetailsTable({
               <tr key={index}>
                 <td className="oi-sno"><span className="oi-row-number">{String(index + 1).padStart(2, "0")}</span></td>
                 <td className="oi-product">
-                  <input className="oi-input oi-item-name" aria-label={`Item name ${index + 1}`} required value={line.item_name} placeholder="Enter item / product name" onChange={e => update(index, "item_name", e.target.value)}/>
-                  <input className="oi-input oi-description" aria-label={`Description ${index + 1}`} value={line.description} placeholder="Add item description (optional)" onChange={e => update(index, "description", e.target.value)}/>
+                  <input className="oi-input oi-item-name" aria-label={`Item name ${index + 1}`} required value={line.item_name} list="erp-item-master-options" placeholder="Select or enter item / product" onChange={e => chooseCatalogItem(index, e.target.value)}/>
+                  <small className="oi-master-hint">Choose a saved item to auto-fill code, unit, rate and GST.</small><input className="oi-input oi-description" aria-label={`Description ${index + 1}`} value={line.description} placeholder="Add item description (optional)" onChange={e => update(index, "description", e.target.value)}/>
                 </td>
                 <td className="oi-code"><input className="oi-input" aria-label={`Item code ${index + 1}`} value={line.item_code} placeholder="SKU / Code" onChange={e => update(index, "item_code", e.target.value)}/></td>
                 <td className="oi-qty"><input className="oi-input oi-number" aria-label={`Quantity ${index + 1}`} required type="number" min="0.001" step="0.001" value={line.quantity} onChange={e => update(index, "quantity", e.target.value)}/></td>

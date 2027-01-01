@@ -20,7 +20,7 @@ Firebase Authentication and Firebase SQL Connect are not part of this architectu
 Create a local `.env.local` from `.env.example` and set:
 
 ```dotenv
-VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+VITE_SUPABASE_URL=https://rtpjqblsobbvqtrbhxtz.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 ```
 

@@ -7,11 +7,33 @@ import { fieldsFor,submodulesFor,type FieldSpec } from "../data/moduleCatalog";
 import { InventoryLedgerPanel } from "./InventoryLedgerPanel";
 import { AccountingFinancePanel } from "./AccountingFinancePanel";
 import { ItemDetailsTable, createEmptyOrderItem, type OrderItemLine } from "./ItemDetailsTable";
+import { MasterLookupSelect } from "./MasterLookupSelect";
 
 type Row={id:string;record_code:string;payload:Record<string,unknown>;status:string;updated_at:string};
 type Workspace={tenant_id:string;company_id:string;branch_id:string|null;company_name:string};
 const str=(v:unknown)=>v==null?"":String(v);
 const blank=(fields:FieldSpec[])=>Object.fromEntries(fields.map(f=>[f.key,""])) as Record<string,string>;
+const masterLookupKeys:Record<string,string>={
+ category:"item_category",brand:"brand",unit:"unit_of_measure",hsn_sac:"hsn_sac",tax_rate:"tax_rate",
+ department:"department",designation:"designation",employment_type:"employment_type",leave_type:"leave_type",shift:"shift",
+ payment_mode:"payment_mode",currency:"currency",account_group:"account_group",account_type:"account_type",
+ cost_center:"cost_center",profit_center:"profit_center",expense_category:"expense_category",
+ customer_category:"customer_category",customer_type:"customer_type",customer_group:"customer_group",
+ lead_source:"lead_source",lead_stage:"lead_stage",incoterm:"incoterm",transport_mode:"transport_mode",
+ warehouse_type:"warehouse_type",stock_adjustment_reason:"stock_adjustment_reason",purchase_category:"purchase_category",
+ purchase_reason:"purchase_reason",communication_channel:"communication_channel",document_type:"document_type",
+ document_category:"document_category",approval_level:"approval_level",workflow_type:"workflow_type",
+ defect_category:"defect_category",inspection_plan:"inspection_plan",asset_category:"asset_category",
+ depreciation_method:"depreciation_method",service_category:"service_category",warranty_type:"warranty_type",
+ maintenance_type:"maintenance_type",recruitment_source:"recruitment_source",skill:"skill",training_type:"training_type",
+ salary_component:"salary_component",payroll_frequency:"payroll_frequency",company_type:"company_type",
+ branch_type:"branch_type",country:"country",state:"state",city:"city",business_location:"business_location",
+ bank:"bank",bank_account_type:"bank_account_type",payment_terms:"payment_terms",supplier_category:"supplier_category",
+ supplier_type:"supplier_type",sales_channel:"sales_channel",price_list:"price_list",discount_type:"discount_type",
+ pos_terminal_type:"pos_terminal_type",stock_valuation:"stock_valuation",item_group:"item_group",item_variant:"item_variant",
+ place_of_supply:"place_of_supply",port:"port",customs_document_type:"customs_document_type",kpi_category:"kpi_category",
+ report_category:"report_category",project_type:"project_type",project_phase:"project_phase"
+};
 export function ModuleCatalogWorkspace({module}:{module:ModuleItem}){
  const {user}=useAuth();const subs=submodulesFor(module);
  const [subId,setSubId]=useState(subs[0]?.id??"general");const current=subs.find(s=>s.id===subId)??subs[0];
@@ -58,7 +80,11 @@ export function ModuleCatalogWorkspace({module}:{module:ModuleItem}){
   }catch(e){setError(e instanceof Error?e.message:"Unable to save record.");}finally{setSaving(false);}
  };
  const remove=async(r:Row)=>{if(!supabase||!window.confirm("Delete "+r.record_code+"? This action is audit logged."))return;try{const {error:e}=await supabase.from("business_records").delete().eq("id",r.id);if(e)throw e;setNotice("Record deleted.");await load();}catch(e){setError(e instanceof Error?e.message:"Unable to delete record.");}};
- const renderField=(f:FieldSpec)=><label key={f.key}>{f.label}{f.required?" *":""}{f.kind==="textarea"?<textarea rows={3} required={f.required} value={form[f.key]??""} placeholder={f.placeholder} onChange={e=>setForm(v=>({...v,[f.key]:e.target.value}))}/>:f.kind==="select"?<select required={f.required} value={form[f.key]??""} onChange={e=>setForm(v=>({...v,[f.key]:e.target.value}))}><option value="">Select {f.label}</option>{(f.options??[]).map(o=><option key={o}>{o}</option>)}</select>:<input required={f.required} type={f.kind??"text"} step={f.step} value={form[f.key]??""} placeholder={f.placeholder} onChange={e=>setForm(v=>({...v,[f.key]:e.target.value}))}/>}</label>;
+ const renderField=(f:FieldSpec)=>{
+  const definitionKey=masterLookupKeys[f.key];
+  if(definitionKey&&workspace)return <MasterLookupSelect key={f.key} definitionKey={definitionKey} tenantId={workspace.tenant_id} companyId={workspace.company_id} label={f.label} required={f.required} value={form[f.key]??""} onChange={next=>setForm(v=>({...v,[f.key]:next}))}/>;
+  return <label key={f.key}>{f.label}{f.required?" *":""}{f.kind==="textarea"?<textarea rows={3} required={f.required} value={form[f.key]??""} placeholder={f.placeholder} onChange={e=>setForm(v=>({...v,[f.key]:e.target.value}))}/>:f.kind==="select"?<select required={f.required} value={form[f.key]??""} onChange={e=>setForm(v=>({...v,[f.key]:e.target.value}))}><option value="">Select {f.label}</option>{(f.options??[]).map(o=><option key={o}>{o}</option>)}</select>:<input required={f.required} type={f.kind??"text"} step={f.step} value={form[f.key]??""} placeholder={f.placeholder} onChange={e=>setForm(v=>({...v,[f.key]:e.target.value}))}/>}</label>;
+ };
  if(module.id==="finance") return <AccountingFinancePanel/>;
  return <section className="workspace-card module-catalog-workspace">
   <div className="workspace-toolbar"><div><span className="workspace-eyebrow">{module.name.toUpperCase()}</span><h2>{current.name} Register</h2><p>{workspace?.company_name??"Company workspace"} · {rows.length} records · Dedicated submodule register</p></div><button className="button button-primary" onClick={openNew}><Plus size={16}/> Add {current.name.replace(/s$/,"")}</button></div>

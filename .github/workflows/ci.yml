@@ -1,20 +1,13 @@
 name: ERP CI
-
 on:
   workflow_dispatch:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    branches:
-      - main
-      - feat/erp-foundation-phase-1
+    branches: [main]
   push:
-    branches:
-      - feat/erp-foundation-phase-1
-      - feat/phase-2-platform-core
-
+    branches: [feat/erp-foundation-phase-1, feat/phase-2-platform-core, feat/phase-2-platform-core-clean, feat/supabase-platform-migration]
 permissions:
   contents: read
-
 jobs:
   frontend:
     name: Frontend typecheck and production build
@@ -22,33 +15,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: 22
+        with: { node-version: 22 }
       - run: npm install
       - run: npm run typecheck
       - run: npm run build
-
   worker:
     name: Worker typecheck and tests
     runs-on: ubuntu-latest
     defaults:
-      run:
-        working-directory: worker
+      run: { working-directory: worker }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: 22
+        with: { node-version: 22 }
       - run: npm install
       - run: npm run typecheck
       - run: npm test
-
-  sql-connect:
-    name: SQL Connect schema and connector compile
+  database-migration:
+    name: Supabase migration static checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npx -y firebase-tools@latest dataconnect:compile
+      - name: Verify migration files exist and contain RLS enablement
+        run: |
+          test -n "$(find supabase/migrations -maxdepth 1 -name '*.sql' -print -quit)"
+          grep -R "enable row level security" supabase/migrations

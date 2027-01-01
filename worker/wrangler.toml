@@ -2,7 +2,7 @@ name = "universal-business-erp-api"
 main = "src/index.ts"
 compatibility_date = "2026-12-31"
 
-# Configure FIREBASE_PROJECT_ID and CORS_ORIGINS as environment variables
-# for each Cloudflare environment before deployment.
-# Add R2, Queues and SQL Connect bindings only after resources are provisioned
-# and the database/tenant authorization design has been approved.
+# Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY as Worker variables.
+# Set CORS_ORIGINS to the exact deployed frontend origins.
+# Do not put database passwords, Supabase secret keys, or service-role keys in this file.
+# R2 and Queue bindings will be added after those resources are provisioned and tested.

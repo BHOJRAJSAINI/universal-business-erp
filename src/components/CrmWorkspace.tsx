@@ -5,11 +5,11 @@ import { supabase } from "../lib/supabase";
 
 type Lead = {
   id: string; record_code: string; status: string; created_at: string; updated_at: string;
-  payload: { lead_name?: string; company_name?: string; contact_person?: string; email?: string; phone?: string; source?: string; stage?: string; estimated_value?: number | string | null; expected_close_date?: string; notes?: string };
+  payload: { lead_name?: string; company_name?: string; contact_person?: string; email?: string; phone?: string; alternate_phone?: string; designation?: string; website?: string; industry?: string; lead_type?: string; source?: string; source_detail?: string; campaign_name?: string; referred_by?: string; stage?: string; priority?: string; qualification_status?: string; product_service_interest?: string; estimated_value?: number | string | null; budget_range?: string; decision_authority?: string; business_need?: string; purchase_timeline?: string; expected_close_date?: string; assigned_to?: string; next_followup_date?: string; next_followup_time?: string; last_contacted_date?: string; competitor?: string; lost_reason?: string; address_line?: string; city?: string; state?: string; country?: string; postal_code?: string; consent_to_contact?: string; tags?: string; notes?: string };
 };
 type Workspace = { tenant_id: string; company_id: string; branch_id: string | null; company_name: string };
-type LeadForm = { lead_name: string; company_name: string; contact_person: string; email: string; phone: string; source: string; stage: string; estimated_value: string; expected_close_date: string; notes: string; status: string };
-const blank = (): LeadForm => ({ lead_name:"",company_name:"",contact_person:"",email:"",phone:"",source:"Website",stage:"New",estimated_value:"",expected_close_date:"",notes:"",status:"active" });
+type LeadForm = { lead_name: string; company_name: string; contact_person: string; email: string; phone: string; alternate_phone: string; designation: string; website: string; industry: string; lead_type: string; source: string; source_detail: string; campaign_name: string; referred_by: string; stage: string; priority: string; qualification_status: string; product_service_interest: string; estimated_value: string; budget_range: string; decision_authority: string; business_need: string; purchase_timeline: string; expected_close_date: string; assigned_to: string; next_followup_date: string; next_followup_time: string; last_contacted_date: string; competitor: string; lost_reason: string; address_line: string; city: string; state: string; country: string; postal_code: string; consent_to_contact: string; tags: string; notes: string; status: string };
+const blank = (): LeadForm => ({ lead_name:"",company_name:"",contact_person:"",email:"",phone:"",alternate_phone:"",designation:"",website:"",industry:"",lead_type:"Business",source:"Website",source_detail:"",campaign_name:"",referred_by:"",stage:"New",priority:"Normal",qualification_status:"Pending",product_service_interest:"",estimated_value:"",budget_range:"",decision_authority:"Unknown",business_need:"",purchase_timeline:"",expected_close_date:"",assigned_to:"",next_followup_date:"",next_followup_time:"",last_contacted_date:"",competitor:"",lost_reason:"",address_line:"",city:"",state:"",country:"India",postal_code:"",consent_to_contact:"Not captured",tags:"",notes:"",status:"active" });
 const stages = ["New","Contacted","Qualified","Proposal","Negotiation","Won","Lost"];
 const money = (value: unknown) => Number(value || 0).toLocaleString("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0});
 const value = (v: unknown) => v == null ? "" : String(v);
@@ -64,8 +64,8 @@ export function CrmWorkspace() {
   const openNew=()=>{setEditing(null);setForm(blank());setError("");setNotice("");setFormOpen(true);};
   const openEdit=(lead:Lead)=>{const p=lead.payload;setEditing(lead);setForm({
     lead_name:value(p.lead_name),company_name:value(p.company_name),contact_person:value(p.contact_person),email:value(p.email),
-    phone:value(p.phone),source:value(p.source)||"Website",stage:value(p.stage)||"New",estimated_value:value(p.estimated_value),
-    expected_close_date:value(p.expected_close_date),notes:value(p.notes),status:lead.status
+    phone:value(p.phone),alternate_phone:value(p.alternate_phone),designation:value(p.designation),website:value(p.website),industry:value(p.industry),lead_type:value(p.lead_type)||"Business",source:value(p.source)||"Website",source_detail:value(p.source_detail),campaign_name:value(p.campaign_name),referred_by:value(p.referred_by),stage:value(p.stage)||"New",priority:value(p.priority)||"Normal",qualification_status:value(p.qualification_status)||"Pending",product_service_interest:value(p.product_service_interest),estimated_value:value(p.estimated_value),budget_range:value(p.budget_range),decision_authority:value(p.decision_authority)||"Unknown",business_need:value(p.business_need),purchase_timeline:value(p.purchase_timeline),
+    expected_close_date:value(p.expected_close_date),assigned_to:value(p.assigned_to),next_followup_date:value(p.next_followup_date),next_followup_time:value(p.next_followup_time),last_contacted_date:value(p.last_contacted_date),competitor:value(p.competitor),lost_reason:value(p.lost_reason),address_line:value(p.address_line),city:value(p.city),state:value(p.state),country:value(p.country)||"India",postal_code:value(p.postal_code),consent_to_contact:value(p.consent_to_contact)||"Not captured",tags:value(p.tags),notes:value(p.notes),status:lead.status
   });setError("");setNotice("");setFormOpen(true);};
 
   const save=async(e:FormEvent)=>{
@@ -76,9 +76,11 @@ export function CrmWorkspace() {
       if(form.email.trim()&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()))throw new Error("Enter a valid email address.");
       if(form.estimated_value.trim()&&(!Number.isFinite(Number(form.estimated_value))||Number(form.estimated_value)<0))throw new Error("Estimated value must be zero or more.");
       const payload={lead_name:form.lead_name.trim(),company_name:form.company_name.trim()||null,contact_person:form.contact_person.trim()||null,
-        email:form.email.trim().toLowerCase()||null,phone:form.phone.trim()||null,source:form.source,stage:form.stage,
-        estimated_value:form.estimated_value.trim()?Number(form.estimated_value):null,
-        expected_close_date:form.expected_close_date||null,notes:form.notes.trim()||null};
+        email:form.email.trim().toLowerCase()||null,phone:form.phone.trim()||null,alternate_phone:form.alternate_phone.trim()||null,designation:form.designation.trim()||null,website:form.website.trim()||null,industry:form.industry||null,lead_type:form.lead_type,
+        source:form.source,source_detail:form.source_detail.trim()||null,campaign_name:form.campaign_name.trim()||null,referred_by:form.referred_by.trim()||null,stage:form.stage,priority:form.priority,qualification_status:form.qualification_status,product_service_interest:form.product_service_interest.trim()||null,
+        estimated_value:form.estimated_value.trim()?Number(form.estimated_value):null,budget_range:form.budget_range||null,decision_authority:form.decision_authority,business_need:form.business_need.trim()||null,purchase_timeline:form.purchase_timeline||null,
+        expected_close_date:form.expected_close_date||null,assigned_to:form.assigned_to.trim()||null,next_followup_date:form.next_followup_date||null,next_followup_time:form.next_followup_time||null,last_contacted_date:form.last_contacted_date||null,competitor:form.competitor.trim()||null,lost_reason:form.lost_reason.trim()||null,
+        address_line:form.address_line.trim()||null,city:form.city.trim()||null,state:form.state.trim()||null,country:form.country.trim()||null,postal_code:form.postal_code.trim()||null,consent_to_contact:form.consent_to_contact,tags:form.tags.trim()||null,notes:form.notes.trim()||null};
       if(editing){
         const {error:updateError}=await supabase.from("business_records").update({payload,status:form.status,updated_by:user.id}).eq("id",editing.id);
         if(updateError)throw updateError;
@@ -133,12 +135,40 @@ export function CrmWorkspace() {
           <label>Contact Person<input maxLength={120} value={form.contact_person} onChange={e=>setForm({...form,contact_person:e.target.value})}/></label>
           <label>Email<input type="email" maxLength={254} value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/></label>
           <label>Phone / WhatsApp<input type="tel" maxLength={20} value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})}/></label>
+          <label>Alternate Phone<input type="tel" maxLength={20} value={form.alternate_phone} onChange={e=>setForm({...form,alternate_phone:e.target.value})}/></label>
+          <label>Contact Designation<input maxLength={100} value={form.designation} onChange={e=>setForm({...form,designation:e.target.value})}/></label>
+          <label>Website<input type="url" maxLength={255} placeholder="https://example.com" value={form.website} onChange={e=>setForm({...form,website:e.target.value})}/></label>
+          <label>Industry<select value={form.industry} onChange={e=>setForm({...form,industry:e.target.value})}><option value="">Select industry</option>{["Manufacturing","Trading","Retail","Wholesale","E-commerce","IT / Software","Healthcare","Education","Real Estate","Hospitality","Logistics","Professional Services","Other"].map(x=><option key={x}>{x}</option>)}</select></label>
+          <label>Lead Type<select value={form.lead_type} onChange={e=>setForm({...form,lead_type:e.target.value})}>{["Business","Individual","Partner","Reseller","Distributor"].map(x=><option key={x}>{x}</option>)}</select></label>
           <label>Lead Source<select value={form.source} onChange={e=>setForm({...form,source:e.target.value})}>{["Website","Referral","Social Media","Advertisement","Walk-in","Cold Call","Email Campaign","Trade Show","Partner","Other"].map(s=><option key={s}>{s}</option>)}</select></label>
+          <label>Source Details<input maxLength={200} value={form.source_detail} onChange={e=>setForm({...form,source_detail:e.target.value})}/></label>
+          <label>Campaign Name<input maxLength={150} value={form.campaign_name} onChange={e=>setForm({...form,campaign_name:e.target.value})}/></label>
+          <label>Referred By<input maxLength={150} value={form.referred_by} onChange={e=>setForm({...form,referred_by:e.target.value})}/></label>
           <label>Pipeline Stage<select value={form.stage} onChange={e=>setForm({...form,stage:e.target.value})}>{stages.map(s=><option key={s}>{s}</option>)}</select></label>
+          <label>Lead Priority<select value={form.priority} onChange={e=>setForm({...form,priority:e.target.value})}>{["Low","Normal","High","Urgent"].map(x=><option key={x}>{x}</option>)}</select></label>
+          <label>Qualification Status<select value={form.qualification_status} onChange={e=>setForm({...form,qualification_status:e.target.value})}>{["Pending","In Progress","Qualified","Disqualified","Nurture"].map(x=><option key={x}>{x}</option>)}</select></label>
+          <label>Product / Service Interest<input maxLength={200} value={form.product_service_interest} onChange={e=>setForm({...form,product_service_interest:e.target.value})}/></label>
           <label>Estimated Deal Value (INR)<input type="number" min="0" step="0.01" value={form.estimated_value} onChange={e=>setForm({...form,estimated_value:e.target.value})}/></label>
+          <label>Budget Range<select value={form.budget_range} onChange={e=>setForm({...form,budget_range:e.target.value})}><option value="">Not specified</option>{["Below ₹25,000","₹25,000–₹1 lakh","₹1–5 lakh","₹5–25 lakh","₹25 lakh–₹1 crore","Above ₹1 crore","To be confirmed"].map(x=><option key={x}>{x}</option>)}</select></label>
+          <label>Decision Authority<select value={form.decision_authority} onChange={e=>setForm({...form,decision_authority:e.target.value})}>{["Unknown","Decision Maker","Influencer","Recommender","End User","Procurement"].map(x=><option key={x}>{x}</option>)}</select></label>
+          <label>Purchase Timeline<select value={form.purchase_timeline} onChange={e=>setForm({...form,purchase_timeline:e.target.value})}><option value="">Not specified</option>{["Immediate","Within 30 Days","1–3 Months","3–6 Months","6–12 Months","Above 12 Months","Undecided"].map(x=><option key={x}>{x}</option>)}</select></label>
           <label>Expected Close Date<input type="date" value={form.expected_close_date} onChange={e=>setForm({...form,expected_close_date:e.target.value})}/></label>
+          <label>Assigned To<input maxLength={120} placeholder="Employee / sales owner" value={form.assigned_to} onChange={e=>setForm({...form,assigned_to:e.target.value})}/></label>
+          <label>Next Follow-up Date<input type="date" value={form.next_followup_date} onChange={e=>setForm({...form,next_followup_date:e.target.value})}/></label>
+          <label>Next Follow-up Time<input type="time" value={form.next_followup_time} onChange={e=>setForm({...form,next_followup_time:e.target.value})}/></label>
+          <label>Last Contacted Date<input type="date" value={form.last_contacted_date} onChange={e=>setForm({...form,last_contacted_date:e.target.value})}/></label>
+          <label>Competitor<input maxLength={150} value={form.competitor} onChange={e=>setForm({...form,competitor:e.target.value})}/></label>
+          <label>Lost Reason<input maxLength={250} value={form.lost_reason} onChange={e=>setForm({...form,lost_reason:e.target.value})}/></label>
+          <label>Address<input maxLength={250} value={form.address_line} onChange={e=>setForm({...form,address_line:e.target.value})}/></label>
+          <label>City<input maxLength={100} value={form.city} onChange={e=>setForm({...form,city:e.target.value})}/></label>
+          <label>State<input maxLength={100} value={form.state} onChange={e=>setForm({...form,state:e.target.value})}/></label>
+          <label>Country<input maxLength={100} value={form.country} onChange={e=>setForm({...form,country:e.target.value})}/></label>
+          <label>Postal Code<input maxLength={20} value={form.postal_code} onChange={e=>setForm({...form,postal_code:e.target.value})}/></label>
+          <label>Contact Consent<select value={form.consent_to_contact} onChange={e=>setForm({...form,consent_to_contact:e.target.value})}>{["Not captured","Yes","No"].map(x=><option key={x}>{x}</option>)}</select></label>
+          <label>Tags<input maxLength={300} placeholder="Comma separated tags" value={form.tags} onChange={e=>setForm({...form,tags:e.target.value})}/></label>
           <label>Status<select value={form.status} onChange={e=>setForm({...form,status:e.target.value})}><option value="active">Active</option><option value="inactive">Inactive</option><option value="archived">Archived</option></select></label>
         </div>
+        <label>Business Need / Requirement<textarea rows={2} maxLength={2000} value={form.business_need} onChange={e=>setForm({...form,business_need:e.target.value})}/></label>
         <label>Notes / Next Action<textarea rows={3} maxLength={3000} value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})}/></label>
         {error&&<div className="workspace-error"><AlertCircle size={16}/>{error}</div>}
         <div className="workspace-modal-actions"><button type="button" className="button button-light" onClick={()=>setFormOpen(false)}>Cancel</button><button className="button button-primary" disabled={saving}>{saving?<LoaderCircle className="spin" size={16}/>:null}{editing?"Save changes":"Save Lead"}</button></div>

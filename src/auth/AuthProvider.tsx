@@ -10,7 +10,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
  useEffect(()=>{ if(!supabase){setLoading(false);return;} supabase.auth.getSession().then(({data})=>{setUser(mapUser(data.session?.user??null));setLoading(false);}); const {data:listener}=supabase.auth.onAuthStateChange((_event,session)=>{setUser(mapUser(session?.user??null));setLoading(false);}); return ()=>listener.subscription.unsubscribe(); },[]);
  const value=useMemo<AuthContextValue>(()=>({user,loading,configured:supabaseMissingConfig.length===0&&!!supabase,
  signIn:async(email,password)=>{if(!supabase)throw new Error("Supabase is not configured.");const {error}=await supabase.auth.signInWithPassword({email:email.trim(),password});if(error)throw error;},
- resetPassword:async(email)=>{if(!supabase)throw new Error("Supabase is not configured.");const {error}=await supabase.auth.resetPasswordForEmail(email.trim());if(error)throw error;},
+ signUp:async(email,password,fullName)=>{if(!supabase)throw new Error("Supabase is not configured.");const {data,error}=await supabase.auth.signUp({email:email.trim(),password,options:{data:{full_name:fullName.trim()},emailRedirectTo:window.location.origin}});if(error)throw error;return !!data.session;},
+ resetPassword:async(email)=>{if(!supabase)throw new Error("Supabase is not configured.");const {error}=await supabase.auth.resetPasswordForEmail(email.trim(),{redirectTo:window.location.origin});if(error)throw error;},
  logOut:async()=>{if(!supabase)return;const {error}=await supabase.auth.signOut();if(error)throw error;}
  }),[user,loading]); return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

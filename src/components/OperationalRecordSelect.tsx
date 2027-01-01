@@ -5,7 +5,8 @@ import { supabase } from "../lib/supabase";
 type Option = { id:string; code:string; name:string };
 type Props = { source:string; tenantId:string; companyId:string; label:string; value:string; required?:boolean; onChange:(value:string)=>void };
 
-const recordSources:Record<string,{module:string;entity:string;nameKeys:string[]}> = {
+type RecordSource={module:string;entity:string;nameKeys:string[];eligible?:(payload:Record<string,any>)=>boolean};
+const recordSources:Record<string,RecordSource> = {
  customer:{module:"support",entity:"customer",nameKeys:["name","customer_name","company_name"]},
  supplier:{module:"purchase",entity:"supplier",nameKeys:["name","supplier_name","company_name"]},
  employee:{module:"hr",entity:"employee",nameKeys:["name","employee_name","first_name"]},
@@ -13,6 +14,13 @@ const recordSources:Record<string,{module:string;entity:string;nameKeys:string[]
  product:{module:"inventory",entity:"item",nameKeys:["name","item_name","product_name"]},
  vehicle:{module:"logistics",entity:"vehicle",nameKeys:["name","registration_no","vehicle_number"]},
  project:{module:"projects",entity:"project",nameKeys:["name","project_name"]},
+ recruitment:{module:"hr",entity:"recruitment",nameKeys:["job_title","name"],eligible:p=>String(p.approval_status).toLowerCase()==="approved"},
+ candidate:{module:"hr",entity:"candidate",nameKeys:["candidate_name","name"],eligible:p=>["shortlisted","selected","interview"].some(s=>[String(p.candidate_status||"").toLowerCase(),String(p.pipeline_stage||"").toLowerCase(),String(p.screening_status||"").toLowerCase()].includes(s))},
+ interview:{module:"hr",entity:"interview",nameKeys:["interview_title","name"],eligible:p=>["selected","recommended","strong hire","hire","hire with conditions"].some(s=>[String(p.decision_status||"").toLowerCase(),String(p.recommendation||"").toLowerCase()].includes(s))},
+ offer:{module:"hr",entity:"offer",nameKeys:["offer_title","name"],eligible:p=>String(p.approval_status).toLowerCase()==="approved"&&String(p.offer_status).toLowerCase()==="accepted"},
+ onboarding:{module:"hr",entity:"onboarding",nameKeys:["employee_name","name"],eligible:p=>String(p.onboarding_status).toLowerCase()==="completed"&&String(p.documents_verified).toLowerCase()==="yes"},
+ resignation:{module:"hr",entity:"resignation",nameKeys:["employee","name"],eligible:p=>["accepted","notice period"].includes(String(p.resignation_status).toLowerCase())&&Boolean(p.approved_last_working_day)},
+ manpower_requisition:{module:"hr",entity:"manpower_requisition",nameKeys:["designation","name"],eligible:p=>String(p.approval_status).toLowerCase()==="approved"},
 };
 
 export function OperationalRecordSelect({source,tenantId,companyId,label,value,required,onChange}:Props){
@@ -35,9 +43,9 @@ export function OperationalRecordSelect({source,tenantId,companyId,label,value,r
     }else{
      const config=recordSources[source];
      if(!config){setOptions([]);return;}
-     const {data,error:e}=await supabase.from("business_records").select("id,record_code,payload").eq("tenant_id",tenantId).eq("company_id",companyId).eq("module_key",config.module).eq("entity_type",config.entity).in("status",["active","approved","completed"]).order("updated_at",{ascending:false}).limit(500);
+     const {data,error:e}=await supabase.from("business_records").select("id,record_code,payload").eq("tenant_id",tenantId).eq("company_id",companyId).eq("module_key",config.module).eq("entity_type",config.entity).order("updated_at",{ascending:false}).limit(500);
      if(e)throw e;
-     result=(data??[]).map((r:any)=>({id:r.id,code:r.record_code,name:String(config.nameKeys.map(k=>r.payload?.[k]).find(Boolean)??r.record_code)}));
+     result=(data??[]).filter((r:any)=>!config.eligible||config.eligible(r.payload??{})).map((r:any)=>({id:r.id,code:r.record_code,name:String(config.nameKeys.map(k=>r.payload?.[k]).find(Boolean)??r.record_code)}));
     }
     if(alive)setOptions(result);
    }catch(e){if(alive)setError(e instanceof Error?e.message:"Unable to load operational records.");}

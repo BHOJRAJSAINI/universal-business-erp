@@ -1,7 +1,7 @@
 export type MasterFieldSeed = { key: string; label: string; type?: string; required?: boolean; unique?: boolean; options?: string[]; reference?: string; dependency?: Record<string, unknown>; validation?: Record<string, unknown> };
 export type MasterSeed = { moduleKey: string; moduleName: string; groupKey: string; groupName: string; key: string; name: string; description: string; prefix: string; fields: MasterFieldSeed[] };
 const common: MasterFieldSeed[] = [
- {key:"display_name",label:"Display Name",required:true},
+ {key:"display_name",label:"Display Name"},
  {key:"description",label:"Description",type:"textarea"},
  {key:"status",label:"Status",type:"select",options:["Active","Inactive"]},
  {key:"effective_from",label:"Effective From",type:"date"},
@@ -34,7 +34,16 @@ export const MASTER_SEEDS: MasterSeed[] = [
  ["purchase_types","Purchase Types","PTY-",[f("document_flow","Document Flow"),f("approval_required","Approval Required","boolean")]],
  ["purchase_reasons","Purchase Reasons","PRS-",[f("reason_category","Reason Category")]]
  ]),
- ...make("inventory","Item & Product / Inventory","item_inventory","Item, Product & Inventory Masters",[
+ ...make("vendor","Vendor & Supplier Management","vendor_supplier","Vendor & Supplier Masters",[
+ ["supplier_segments","Supplier Segments","SSG-",[f("segment_type","Segment Type"),f("risk_rating","Risk Rating","select",false,{options:["Low","Medium","High"]})]],
+ ["supplier_types","Supplier Types","STY-",[f("supplier_class","Supplier Class"),f("requires_qualification","Qualification Required","boolean")]],
+ ["supplier_compliance","Supplier Compliance Categories","SCP-",[f("required_documents","Required Documents","multiselect"),f("review_frequency","Review Frequency")]]
+ ]),\n ...make("item","Item & Product Management","item_product","Item & Product Masters",[
+ ["product_lines","Product Lines","PLN-",[f("category","Category","reference",false,{reference:"item_categories"}),f("brand","Brand","reference",false,{reference:"item_brands"})]],
+ ["product_sizes","Product Sizes","SIZ-",[f("size_system","Size System"),f("sort_order","Sort Order","number")]],
+ ["product_colors","Product Colors","CLR-",[f("color_code","Color Code"),f("hex_code","HEX Color")]],
+ ["packaging_types","Packaging Types","PKG-",[f("pack_size","Pack Size","decimal"),f("pack_uom","Pack UOM","reference",false,{reference:"uom"})]]
+ ]),\n ...make("inventory","Item & Product / Inventory","item_inventory","Item, Product & Inventory Masters",[
  ["item_categories","Item Categories","ICG-",[f("parent_category","Parent Category","reference",false,{reference:"item_categories"}),f("inventory_account","Inventory Ledger","reference",false,{reference:"chart_of_accounts"})]],
  ["item_brands","Brands","BRD-",[f("manufacturer","Manufacturer"),f("website","Website","url")]],
  ["uom","Units of Measure","UOM-",[f("unit_symbol","Unit Symbol","text",true,{unique:true}),f("unit_type","Unit Type","select",true,{options:["Quantity","Weight","Length","Area","Volume","Time","Other"]}),f("decimal_places","Decimal Places","number")]],
@@ -111,7 +120,11 @@ export const MASTER_SEEDS: MasterSeed[] = [
  ["task_types","Task Types","TSK-",[f("default_hours","Default Hours","decimal"),f("billable","Billable","boolean")]],
  ["project_statuses","Project Statuses","PJS-",[f("is_closed","Closed Status","boolean"),f("is_success","Successful","boolean")]]
  ]),
- ...make("support","Service & Maintenance","service_maintenance","Service & Maintenance Masters",[
+ ...make("service","Service & Maintenance","service_maintenance_catalog","Service & Maintenance Configuration",[
+ ["service_types","Service Types","SVT-",[f("service_category","Service Category"),f("default_sla","Default SLA Hours","number"),f("warranty_applicable","Warranty Applicable","boolean")]],
+ ["service_contract_types","Service Contract Types","SCT-",[f("billing_cycle","Billing Cycle"),f("renewal_required","Renewal Required","boolean")]],
+ ["maintenance_plans","Preventive Maintenance Plans","MPL-",[f("frequency","Frequency"),f("checklist","Checklist","textarea"),f("estimated_hours","Estimated Hours","decimal")]]
+ ]),\n ...make("support","Service & Maintenance","service_maintenance","Service & Maintenance Masters",[
  ["service_categories","Service Categories","SVC-",[f("response_sla_hours","Response SLA Hours","number"),f("resolution_sla_hours","Resolution SLA Hours","number")]],
  ["maintenance_types","Maintenance Types","MNT-",[f("frequency","Frequency"),f("checklist","Checklist","textarea")]],
  ["ticket_priorities","Ticket Priorities","TPR-",[f("priority_level","Priority Level","number"),f("response_minutes","Response Minutes","number"),f("resolution_minutes","Resolution Minutes","number")]]
@@ -151,7 +164,11 @@ export const MASTER_SEEDS: MasterSeed[] = [
  ["ports","Ports & Customs Locations","POR-",[f("country","Country"),f("port_code","Port Code"),f("port_type","Port Type")]],
  ["customs_codes","Customs Tariff Codes","CUS-",[f("tariff_code","Tariff Code","text",true,{unique:true}),f("duty_rate","Duty Rate %","decimal")]]
  ]),
- ...make("legal","Compliance & Legal","compliance_legal","Compliance & Legal Masters",[
+ ...make("compliance","Compliance & Legal","compliance_registry","Compliance & Legal Configuration",[
+ ["compliance_frameworks","Compliance Frameworks","CFW-",[f("jurisdiction","Jurisdiction"),f("review_frequency","Review Frequency"),f("evidence_required","Evidence Required","boolean")]],
+ ["filing_calendars","Statutory Filing Calendars","FCL-",[f("filing_type","Filing Type"),f("frequency","Frequency"),f("due_day","Due Day","number"),f("authority","Authority")]],
+ ["legal_entities","Legal Entities","LGE-",[f("registration_no","Registration Number"),f("incorporation_date","Incorporation Date","date"),f("registered_address","Registered Address","textarea")]]
+ ]),\n ...make("legal","Compliance & Legal","compliance_legal","Compliance & Legal Masters",[
  ["regulatory_authorities","Regulatory Authorities","REG-",[f("jurisdiction","Jurisdiction"),f("website","Website","url")]],
  ["license_types","License Types","LIC-",[f("renewal_frequency","Renewal Frequency"),f("issuing_authority","Issuing Authority")]],
  ["contract_types","Contract Types","CNT-",[f("renewal_notice_days","Renewal Notice Days","number"),f("approval_required","Approval Required","boolean")]]

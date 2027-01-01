@@ -50,5 +50,10 @@ export const STANDARD_MASTER_SEEDS:StandardMasterSeed[] = [
  ...["Manufacturer Warranty","Extended Warranty","Service Warranty"].map((name,i)=>({definitionKey:"warranty_type",name,shortCode:["MFG","EXT","SRV"][i]})),
  ...["Preventive","Corrective","Predictive"].map((name,i)=>({definitionKey:"maintenance_type",name,shortCode:["PRE","COR","PRED"][i]})),
  ...["Level 1 - Manager","Level 2 - Department Head","Level 3 - Director"].map((name,i)=>({definitionKey:"approval_level",name,shortCode:["L1","L2","L3"][i],customValues:{level_number:i+1}})),
- ...["Purchase Approval","Sales Discount Approval","Expense Approval","Leave Approval","Payment Approval"].map((name,i)=>({definitionKey:"workflow_type",name,shortCode:["PUR","SAL","EXP","LEV","PAY"][i],customValues:{workflow_scope:"Company"}})),
+ ...["Purchase Approval","Sales Discount Approval","Expense Approval","Leave Approval","Payment Approval"].map((name,i)=>({definitionKey:"workflow_type",name,shortCode:["PUR","SAL","EXP","LEV","PAY"][i],customValues:{workflow_scope:"Company"}})) ,
+
+ ...["General","Key Accounts","Retail Customers","Wholesale Customers","Corporate Accounts"].map((name,i)=>({definitionKey:"customer_group",name,shortCode:["GEN","KEY","RTL","WHL","COR"][i],customValues:{discount_percent:0}})),
+ ...[{name:"Immediate",days:0},{name:"15 Days",days:15},{name:"30 Days",days:30},{name:"45 Days",days:45},{name:"60 Days",days:60}].map((x,i)=>({definitionKey:"payment_terms",name:x.name,shortCode:["IMM","N15","N30","N45","N60"][i],customValues:{credit_days:x.days,due_rule:"From Invoice Date"}})),
+ ...["General Items","Batch Tracked Items","Serial Tracked Items","Perishable Items"].map((name,i)=>({definitionKey:"item_group",name,shortCode:["GEN","BAT","SER","PER"][i],customValues:{tracking_method:["None","Batch","Serial","Batch"][i]}})),
+ {definitionKey:"brand",name:"Unbranded",shortCode:"GEN",description:"Use when a product does not carry a distinct brand."},
 ];

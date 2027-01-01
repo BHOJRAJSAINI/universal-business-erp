@@ -56,7 +56,8 @@ create table if not exists public.master_records (
   constraint master_records_company_scope_fk foreign key (tenant_id,company_id) references public.companies(tenant_id,id) on delete cascade,
   constraint master_records_branch_scope_fk foreign key (tenant_id,company_id,branch_id) references public.branches(tenant_id,company_id,id) on delete restrict,
   constraint master_records_parent_scope_fk foreign key (tenant_id,parent_master_id) references public.master_records(tenant_id,id) on delete restrict,
-  constraint master_records_code_scope_uq unique (tenant_id,company_id,definition_id,master_code)
+  constraint master_records_code_scope_uq unique (tenant_id,company_id,definition_id,master_code),
+  constraint master_records_tenant_id_id_uq unique (tenant_id,id)
 );
 create unique index if not exists master_records_name_scope_uq
   on public.master_records(tenant_id,company_id,definition_id,lower(master_name))

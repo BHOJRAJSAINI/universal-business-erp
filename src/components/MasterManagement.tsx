@@ -6,7 +6,7 @@ import { supabase } from "../lib/supabase";
 type ModuleDefinition = { module_key:string; module_name:string; sort_order:number };
 type Definition = { id:string; group_key:string; module_key:string; definition_key:string; definition_name:string; code_prefix:string; field_schema:FieldSpec[]; supports_hierarchy:boolean; sort_order:number };
 type FieldSpec = { key:string; label:string; type?:string; required?:boolean; unique?:boolean; options?:string[]; placeholder?:string };
-type MasterRow = { id:string; tenant_id:string; company_id:string; branch_id:string|null; definition_id:string; master_code:string; master_name:string; display_name:string|null; description:string|null; parent_master_id:string|null; status:"draft"|"active"|"inactive"|"archived"; custom_values:Record<string,unknown>; approval_status:string; created_at:string; updated_at:string };
+type MasterRow = { effective_start_date:string|null; effective_end_date:string|null; sort_order:number; id:string; tenant_id:string; company_id:string; branch_id:string|null; definition_id:string; master_code:string; master_name:string; display_name:string|null; description:string|null; parent_master_id:string|null; status:"draft"|"active"|"inactive"|"archived"; custom_values:Record<string,unknown>; approval_status:string; created_at:string; updated_at:string };
 type Workspace = { tenant_id:string; company_id:string; branch_id:string|null; company_name:string };
 const value=(v:unknown)=>v==null?"":String(v);
 const csvCell=(v:unknown)=>'"'+value(v).replace(/"/g,'""')+'"';
@@ -62,7 +62,7 @@ export function MasterManagement() {
  useEffect(()=>setPage(1),[moduleFilter,definitionFilter,statusFilter,search]);
 
  const startNew=()=>{if(!selectedDefinition){setError("Select a master category first.");return;}setEditing(null);setForm({name:"",display_name:"",short_code:"",description:"",parent_master_id:"",effective_start_date:"",effective_end_date:"",sort_order:"0"});setError("");setNotice("");setShowForm(true);};
- const startEdit=(row:MasterRow)=>{setEditing(row);setDefinitionFilter(row.definition_id);setForm({name:row.master_name,display_name:value(row.display_name),short_code:value(row.custom_values?.short_code),description:value(row.description),parent_master_id:value(row.parent_master_id),effective_start_date:value((row as any).effective_start_date),effective_end_date:value((row as any).effective_end_date),sort_order:value((row as any).sort_order??0),...Object.fromEntries(Object.entries(row.custom_values??{}).map(([k,v])=>[k,value(v)]))});setError("");setNotice("");setShowForm(true);};
+ const startEdit=(row:MasterRow)=>{setEditing(row);setDefinitionFilter(row.definition_id);setForm({name:row.master_name,display_name:value(row.display_name),short_code:value(row.custom_values?.short_code),description:value(row.description),parent_master_id:value(row.parent_master_id),effective_start_date:value(row.effective_start_date),effective_end_date:value(row.effective_end_date),sort_order:value(row.sort_order??0),...Object.fromEntries(Object.entries(row.custom_values??{}).map(([k,v])=>[k,value(v)]))});setError("");setNotice("");setShowForm(true);};
  const definitionRows=selectedDefinition?rows.filter(r=>r.definition_id===selectedDefinition.id&&r.status!=="archived"):[];
  const parentOptions=definitionRows.filter(r=>r.id!==editing?.id&&r.status==="active");
  const dynamicFields=(selectedDefinition?.field_schema??[]).filter(f=>!["name","short_code","description","parent_master_id"].includes(f.key));

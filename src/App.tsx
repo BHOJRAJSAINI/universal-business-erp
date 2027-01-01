@@ -3,14 +3,12 @@ import {
   Bell, Boxes, Building2, ChevronDown, ChevronRight, CircleHelp, Command,
   LayoutDashboard, Menu, Plus, Search, Settings, X, type LucideIcon,
 } from "lucide-react";
-import { modules, industries } from "./data/modules";
+import { modules } from "./data/modules";
 import { ModuleWorkspace } from "./components/ModuleWorkspace";
 import { DashboardOverview } from "./components/DashboardOverview";
 import { useAuth } from "./auth/AuthProvider";
 
-const iconMap: Record<string, LucideIcon> = {
-  LayoutDashboard, Building2, Boxes, BriefcaseBusiness, Factory, Users, Wallet,
-};
+const iconMap: Record<string, LucideIcon> = { LayoutDashboard, Building2, Boxes };
 
 export default function App() {
   const { user, logOut } = useAuth();

@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    branches: [main]
+    branches: [main, feat/supabase-platform-migration, feat/company-management-live-dashboard]
   push:
     branches: [feat/erp-foundation-phase-1, feat/phase-2-platform-core, feat/phase-2-platform-core-clean, feat/supabase-platform-migration]
 permissions:

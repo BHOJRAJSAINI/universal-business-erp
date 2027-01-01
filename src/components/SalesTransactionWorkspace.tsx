@@ -56,9 +56,11 @@ export function SalesTransactionWorkspace({module}:{module:ModuleItem}){
    const payload:Record<string,unknown>={customer:customer.trim(),customer_gstin:customerGstin.trim()||null,place_of_supply:place.trim()||null,document_date:docDate,due_date:dueDate||null,payment_terms:paymentTerms||null,notes:notes.trim()||null,lines:kind.kind==="payment"?[]:lines,totals:kind.kind==="payment"?null:totals,document_kind:kind.id};
    if(kind.kind==="payment")Object.assign(payload,{payment_mode:paymentMode,transaction_ref:transactionRef.trim()||null,amount_paid:num(paymentAmount)});
    if(kind.kind==="return")Object.assign(payload,{original_document:originalDoc.trim()||null,return_reason:returnReason.trim()||null});
+   let savedRecordId=editing?.id;
    if(editing){const {error:ue}=await supabase.from("business_records").update({payload,status,updated_by:user.id}).eq("id",editing.id);if(ue)throw ue;setNotice("Sales document updated.");}
    else{const {data:code,error:ne}=await supabase.rpc("next_document_number",{p_tenant_id:workspace.tenant_id,p_company_id:workspace.company_id,p_branch_id:workspace.branch_id,p_document_type:("SALES_"+kind.id).toUpperCase(),p_prefix:kind.prefix+"-",p_padding:5});if(ne)throw ne;
-    const {error:ie}=await supabase.from("business_records").insert({tenant_id:workspace.tenant_id,company_id:workspace.company_id,branch_id:workspace.branch_id,module_key:"sales",entity_type:kind.id,record_code:code,payload,status,created_by:user.id,updated_by:user.id});if(ie)throw ie;setNotice(kind.name+" created: "+code);}
+    const {data:created,error:ie}=await supabase.from("business_records").insert({tenant_id:workspace.tenant_id,company_id:workspace.company_id,branch_id:workspace.branch_id,module_key:"sales",entity_type:kind.id,record_code:code,payload,status,created_by:user.id,updated_by:user.id}).select("id").single();if(ie)throw ie;savedRecordId=created.id;setNotice(kind.name+" created: "+code);}
+   if(status==="active"&&savedRecordId&&["sales_invoice","sales_return"].includes(kind.id)){const {data:posting,error:postingError}=await supabase.rpc("post_inventory_document",{p_record_id:savedRecordId});if(postingError)throw postingError;setNotice(kind.name+" saved and stock ledger posted ("+String((posting as Record<string,unknown>)?.movement_count??0)+" movements).");}
    setOpen(false);await load();
   }catch(e){setError(e instanceof Error?e.message:"Unable to save sales document.");}finally{setSaving(false);}
  };

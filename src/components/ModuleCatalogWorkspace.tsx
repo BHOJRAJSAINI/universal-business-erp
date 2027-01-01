@@ -14,7 +14,7 @@ type Workspace={tenant_id:string;company_id:string;branch_id:string|null;company
 const str=(v:unknown)=>v==null?"":String(v);
 const blank=(fields:FieldSpec[])=>Object.fromEntries(fields.map(f=>[f.key,""])) as Record<string,string>;
 const masterLookupKeys:Record<string,string>={
- category:"item_category",brand:"brand",unit:"unit_of_measure",hsn_sac:"hsn_sac",tax_rate:"tax_rate",
+ brand:"brand",unit:"unit_of_measure",hsn_sac:"hsn_sac",tax_rate:"tax_rate",
  department:"department",designation:"designation",employment_type:"employment_type",leave_type:"leave_type",shift:"shift",
  payment_mode:"payment_mode",currency:"currency",account_group:"account_group",account_type:"account_type",
  cost_center:"cost_center",profit_center:"profit_center",expense_category:"expense_category",
@@ -81,7 +81,7 @@ export function ModuleCatalogWorkspace({module}:{module:ModuleItem}){
  };
  const remove=async(r:Row)=>{if(!supabase||!window.confirm("Delete "+r.record_code+"? This action is audit logged."))return;try{const {error:e}=await supabase.from("business_records").delete().eq("id",r.id);if(e)throw e;setNotice("Record deleted.");await load();}catch(e){setError(e instanceof Error?e.message:"Unable to delete record.");}};
  const renderField=(f:FieldSpec)=>{
-  const definitionKey=masterLookupKeys[f.key];
+  const definitionKey=f.key==="category"?(module.id==="inventory"?"item_category":module.id==="assets"?"asset_category":module.id==="documents"?"document_category":undefined):masterLookupKeys[f.key];
   if(definitionKey&&workspace)return <MasterLookupSelect key={f.key} definitionKey={definitionKey} tenantId={workspace.tenant_id} companyId={workspace.company_id} label={f.label} required={f.required} value={form[f.key]??""} onChange={next=>setForm(v=>({...v,[f.key]:next}))}/>;
   return <label key={f.key}>{f.label}{f.required?" *":""}{f.kind==="textarea"?<textarea rows={3} required={f.required} value={form[f.key]??""} placeholder={f.placeholder} onChange={e=>setForm(v=>({...v,[f.key]:e.target.value}))}/>:f.kind==="select"?<select required={f.required} value={form[f.key]??""} onChange={e=>setForm(v=>({...v,[f.key]:e.target.value}))}><option value="">Select {f.label}</option>{(f.options??[]).map(o=><option key={o}>{o}</option>)}</select>:<input required={f.required} type={f.kind??"text"} step={f.step} value={form[f.key]??""} placeholder={f.placeholder} onChange={e=>setForm(v=>({...v,[f.key]:e.target.value}))}/>}</label>;
  };

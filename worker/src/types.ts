@@ -2,6 +2,7 @@ export interface R2BucketBinding { put(key: string, value: ReadableStream | Arra
 export interface QueueBinding { send(body: unknown): Promise<void>; }
 export interface Env {
   SUPABASE_URL?: string;
+  SUPABASE_PUBLISHABLE_KEY?: string;
   CORS_ORIGINS?: string;
   R2_DOCUMENTS?: R2BucketBinding;
   NOTIFICATION_QUEUE?: QueueBinding;

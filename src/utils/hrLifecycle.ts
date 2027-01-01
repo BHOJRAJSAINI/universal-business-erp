@@ -21,10 +21,12 @@ export function getHRNextStage(entity:string,payload:Record<string,unknown>):HRN
   if(entity==="candidate"&&(oneOf(candidateStatus,["shortlisted","selected","interview"])||oneOf(pipeline,["shortlisted","interview","selected"])))return {target:"interview",label:"Schedule Interview",reason:"Candidate shortlisted / selected"};
   if(entity==="interview"&&(oneOf(decision,["selected","recommended","strong hire","hire"])||oneOf(recommendation,["select","selected","recommended","strong hire","hire","hire with conditions"])))return {target:"offer",label:"Prepare Offer",reason:"Interview decision selected"};
   if(entity==="offer"&&approval==="approved"&&oneOf(offerStatus,["accepted"])&&oneOf(response,["accepted","accepted with changes"]))return {target:"onboarding",label:"Start Onboarding",reason:"Approved offer accepted by candidate"};
-  if(entity==="onboarding"&&(onboarding==="completed"||Boolean(value(payload,"completion_date"))&&oneOf(value(payload,"documents_verified"),["yes","verified","true"])))return {target:"employee",label:"Create Employee",reason:"Onboarding completed and documents verified"};
+  const hrApproval=value(payload,"hr_approval_status").toLowerCase();
+  if(entity==="onboarding"&&onboarding==="completed"&&hrApproval==="approved"&&oneOf(value(payload,"documents_verified"),["yes","verified","true"]))return {target:"employee",label:"Create Employee",reason:"Onboarding completed, documents verified and HR approved"};
   if(entity==="employee"&&active==="active")return {target:"payroll",label:"Create Payroll",reason:"Active employee"};
   if(entity==="resignation"&&oneOf(resignation,["accepted","notice period"])&&Boolean(value(payload,"approved_last_working_day")))return {target:"exit_clearance",label:"Start Exit Clearance",reason:"Resignation accepted and last working day approved"};
-  if(entity==="exit_clearance"&&noc==="issued")return {target:"fnf_settlement",label:"Prepare Full & Final",reason:"Exit NOC issued"};
+  const clearance=value(payload,"clearance_status").toLowerCase();
+  if(entity==="exit_clearance"&&noc==="issued"&&clearance==="cleared")return {target:"fnf_settlement",label:"Prepare Full & Final",reason:"Exit clearances completed and NOC issued"};
   return null;
 }
 
@@ -53,5 +55,5 @@ export const hrAutoCodeFields:Record<string,string>={
  manpower_requisition:"requisition_no",recruitment:"job_code",candidate:"candidate_code",interview:"interview_code",offer:"offer_code",
  onboarding:"onboarding_code",employee:"employee_id",probation:"probation_code",confirmation:"confirmation_code",attendance:"attendance_code",
  shift:"shift_code",overtime:"overtime_code",leave:"leave_code",payroll:"payroll_code",expense_claim:"claim_code",appraisal:"appraisal_code",
- training:"training_code",disciplinary:"case_no",resignation:"resignation_code",exit_clearance:"clearance_code",fnf_settlement:"settlement_code"
+ training:"training_code",disciplinary:"case_code",resignation:"resignation_code",exit_clearance:"clearance_code",fnf_settlement:"settlement_code"
 };

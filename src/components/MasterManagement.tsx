@@ -70,7 +70,7 @@ export function MasterManagement(){
    const {data:r,error:re}=await q;if(re)throw re;setRows((r??[]) as RecordRow[]);
   }catch(e){setError(e instanceof Error?e.message:"Unable to load master records.");}
   finally{setLoading(false);}
- },[workspace,selected,statusFilter]);
+ },[workspace,selected,statusFilter,definitions]);
 
  useEffect(()=>{void bootstrap();},[bootstrap]);
  useEffect(()=>{if(workspace&&selected)void loadRecords();},[workspace,selectedId,statusFilter,loadRecords]);

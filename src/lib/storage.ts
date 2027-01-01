@@ -54,3 +54,37 @@ export async function deleteTenantDocument(path: string) {
   const { error } = await client.storage.from(BUCKET).remove([path]);
   if (error) throw error;
 }
+
+
+/** Uploads a batch and removes already-uploaded objects if a later upload fails. */
+export async function uploadTenantDocuments(files: File[], scope: TenantDocumentScope) {
+  for (const file of files) {
+    if (file.size > 10 * 1024 * 1024) {
+      throw new Error(file.name + " exceeds the 10 MB file limit.");
+    }
+  }
+  const uploaded: Awaited<ReturnType<typeof uploadTenantDocument>>[] = [];
+  try {
+    for (const file of files) uploaded.push(await uploadTenantDocument(file, scope));
+    return uploaded;
+  } catch (error) {
+    const paths = uploaded.map((item) => item.path);
+    if (paths.length) {
+      const { error: cleanupError } = await requireClient().storage.from(BUCKET).remove(paths);
+      if (cleanupError) {
+        throw new Error(
+          (error instanceof Error ? error.message : "Document upload failed.") +
+          " Cleanup of partially uploaded files also failed; contact an administrator."
+        );
+      }
+    }
+    throw error;
+  }
+}
+
+/** Best-effort rollback for objects uploaded before a record metadata write failed. */
+export async function rollbackTenantDocuments(paths: string[]) {
+  if (!paths.length) return;
+  const { error } = await requireClient().storage.from(BUCKET).remove(paths);
+  if (error) throw error;
+}

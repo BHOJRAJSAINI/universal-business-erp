@@ -356,3 +356,16 @@ begin
 end $$;
 revoke all on function public.review_master_record(uuid,text,text) from public;
 grant execute on function public.review_master_record(uuid,text,text) to authenticated;
+
+create or replace function public.create_master_approval_request()
+returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
+begin
+ if new.approval_status='pending' then
+  insert into public.master_approvals(tenant_id,record_id,approval_level,status)
+  values(new.tenant_id,new.id,1,'pending') on conflict(tenant_id,record_id,approval_level) do nothing;
+ end if;
+ return new;
+end $$;
+drop trigger if exists master_records_approval_create_trg on public.master_records;
+create trigger master_records_approval_create_trg after insert on public.master_records
+for each row execute function public.create_master_approval_request();

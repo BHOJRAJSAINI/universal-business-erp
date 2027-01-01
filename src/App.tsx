@@ -4,7 +4,6 @@ import {
   LayoutDashboard, Menu, Plus, Search, Settings, X, type LucideIcon,
 } from "lucide-react";
 import { modules } from "./data/modules";
-import { ModuleWorkspace } from "./components/ModuleWorkspace";
 import { CompanyManagement } from "./components/CompanyManagement";
 import { MasterManagement } from "./components/MasterManagement";
 import { CrmWorkspace } from "./components/CrmWorkspace";

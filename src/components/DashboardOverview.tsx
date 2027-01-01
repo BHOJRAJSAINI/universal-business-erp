@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Activity, ArrowUpRight, Boxes, BriefcaseBusiness, Building2, ClipboardList, LoaderCircle, Plus, RefreshCw, ShoppingBag, ShoppingCart, Users, Warehouse } from "lucide-react";
+import { Activity, ArrowUpRight, Boxes, BriefcaseBusiness, Building2, ClipboardList, LoaderCircle, Plus, RefreshCw, ShoppingBag, ShoppingCart, Users } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/AuthProvider";
 

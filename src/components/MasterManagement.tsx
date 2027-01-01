@@ -1,193 +1,128 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { AlertCircle, CheckCircle2, ClipboardList, LoaderCircle, Plus, RefreshCw, Search, Pencil, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import { AlertCircle, CheckCircle2, Download, FileUp, LoaderCircle, Plus, RefreshCw, Search, Pencil, Archive, Copy, Database, Layers3, Settings2, History, RotateCcw } from "lucide-react";
 import { useAuth } from "../auth/AuthProvider";
 import { supabase } from "../lib/supabase";
+import { MASTER_SEEDS } from "../data/masterManagementCatalog";
 
-const MASTER_TYPES = [
-  "Unit of Measure", "Item Category", "Brand", "HSN / SAC", "Tax Rate",
-  "Payment Terms", "Currency", "Country", "State", "City",
-  "Department", "Designation", "Cost Center", "Warehouse Type",
-  "Transport Mode", "Document Type", "Industry",
-] as const;
+type Definition = { id:string; module_key:string; group_key:string; master_key:string; display_name:string; description:string|null; scope_level:"tenant"|"company"|"branch"; code_prefix:string; approval_required:boolean; config:Record<string,unknown> };
+type Field = { id:string; field_key:string; display_label:string; field_type:string; is_required:boolean; is_unique:boolean; options:string[]; validation:Record<string,unknown>; dependency:Record<string,unknown>; reference_definition_id:string|null };
+type RecordRow = { id:string; master_code:string; master_name:string; display_name:string|null; description:string|null; status:string; custom_values:Record<string,unknown>; parent_record_id:string|null; updated_at:string; approval_status:string };
+type Workspace = { tenant_id:string; company_id:string; branch_id:string|null; company_name:string };
+const str=(v:unknown)=>v==null?"":String(v);
+const fieldType=(t?:string)=>t==="decimal"?"number":t==="reference"?"select":t==="boolean"?"checkbox":t==="multiselect"?"text":t==="datetime"?"datetime-local":t==="phone"?"tel":t==="email"?"email":t==="url"?"url":t==="date"?"date":t==="number"?"number":t==="textarea"?"textarea":t==="select"?"select":"text";
+const csvEscape=(v:unknown)=>'"'+str(v).replace(/"/g,'""')+'"';
 
-type MasterType = typeof MASTER_TYPES[number];
-type Workspace = { tenant_id: string; company_id: string; branch_id: string | null; company_name: string };
-type MasterRow = {
-  id: string; record_code: string; status: string; created_at: string; updated_at: string;
-  payload: { master_type?: string; name?: string; short_code?: string; parent_name?: string; description?: string; rate?: number | string | null; is_default?: boolean };
-};
-type MasterForm = { master_type: MasterType; name: string; short_code: string; parent_name: string; description: string; rate: string; is_default: boolean; status: string };
+export function MasterManagement(){
+ const {user}=useAuth();
+ const [workspace,setWorkspace]=useState<Workspace|null>(null);
+ const [definitions,setDefinitions]=useState<Definition[]>([]);
+ const [selectedId,setSelectedId]=useState("");
+ const [fields,setFields]=useState<Field[]>([]);
+ const [referenceOptions,setReferenceOptions]=useState<Record<string,{value:string;label:string;customValues?:Record<string,unknown>}[]>>({});
+ const [rows,setRows]=useState<RecordRow[]>([]);
+ const [search,setSearch]=useState("");
+ const [statusFilter,setStatusFilter]=useState("active");
+ const [loading,setLoading]=useState(true);
+ const [saving,setSaving]=useState(false);
+ const [open,setOpen]=useState(false);
+ const [editing,setEditing]=useState<RecordRow|null>(null);
+ const [form,setForm]=useState<Record<string,string|boolean>>({});
+ const [notice,setNotice]=useState("");
+ const [error,setError]=useState("");
+ const [showCustom,setShowCustom]=useState(false);
+ const [showFieldDesigner,setShowFieldDesigner]=useState(false);
+ const [fieldLabel,setFieldLabel]=useState("");
+ const [fieldKey,setFieldKey]=useState("");
+ const [fieldKind,setFieldKind]=useState("text");
+ const [fieldRequired,setFieldRequired]=useState(false);
+ const [auditRows,setAuditRows]=useState<Record<string,unknown>[]>([]);
+ const [historyOpen,setHistoryOpen]=useState(false);
+ const [customName,setCustomName]=useState("");
+ const [customKey,setCustomKey]=useState("");
+ const [customPrefix,setCustomPrefix]=useState("CUS-");
+ const [importing,setImporting]=useState(false);
+ const selected=definitions.find(d=>d.id===selectedId)??null;
 
-const initialForm = (): MasterForm => ({ master_type: "Unit of Measure", name: "", short_code: "", parent_name: "", description: "", rate: "", is_default: false, status: "active" });
-const text = (value: unknown) => value == null ? "" : String(value);
+ const bootstrap=useCallback(async()=>{
+  if(!supabase||!user){setLoading(false);return;}
+  setLoading(true);setError("");
+  try{
+   const {data:m,error:me}=await supabase.from("tenant_memberships").select("tenant_id").eq("user_id",user.id).eq("status","active").limit(1).maybeSingle();if(me)throw me;if(!m)throw new Error("Active tenant membership not found.");
+   const {data:c,error:ce}=await supabase.from("companies").select("id,display_name").eq("tenant_id",m.tenant_id).eq("status","active").order("created_at").limit(1).maybeSingle();if(ce)throw ce;if(!c)throw new Error("Create or activate a company first.");
+   const {data:b,error:be}=await supabase.from("branches").select("id").eq("company_id",c.id).eq("status","active").order("created_at").limit(1).maybeSingle();if(be)throw be;
+   const ws={tenant_id:m.tenant_id,company_id:c.id,branch_id:b?.id??null,company_name:c.display_name};setWorkspace(ws);
+   const moduleRows=[...new Map(MASTER_SEEDS.map(x=>[x.moduleKey,{tenant_id:m.tenant_id,module_key:x.moduleKey,display_name:x.moduleName,sort_order:MASTER_SEEDS.findIndex(y=>y.moduleKey===x.moduleKey)}])).values()];
+   const {error:modErr}=await supabase.from("master_module_registry").upsert(moduleRows,{onConflict:"tenant_id,module_key",ignoreDuplicates:true});if(modErr)throw modErr;
+   const groupRows=[...new Map(MASTER_SEEDS.map(x=>[x.moduleKey+":"+x.groupKey,{tenant_id:m.tenant_id,module_key:x.moduleKey,group_key:x.groupKey,display_name:x.groupName,sort_order:MASTER_SEEDS.findIndex(y=>y.groupKey===x.groupKey)}])).values()];
+   const {error:grpErr}=await supabase.from("master_group_registry").upsert(groupRows,{onConflict:"tenant_id,module_key,group_key",ignoreDuplicates:true});if(grpErr)throw grpErr;
+   const defRows=MASTER_SEEDS.map(x=>({tenant_id:m.tenant_id,module_key:x.moduleKey,group_key:x.groupKey,master_key:x.key,display_name:x.name,description:x.description,code_prefix:x.prefix,scope_level:"company",is_system:true}));
+   const {error:defErr}=await supabase.from("master_definitions").upsert(defRows,{onConflict:"tenant_id,master_key",ignoreDuplicates:true});if(defErr)throw defErr;
+   const {data:defs,error:loadDefs}=await supabase.from("master_definitions").select("id,module_key,group_key,master_key,display_name,description,scope_level,code_prefix,approval_required,config").eq("tenant_id",m.tenant_id).eq("is_enabled",true).order("display_name");if(loadDefs)throw loadDefs;
+   const seedFields:Record<string,unknown>[]=[];
+   for(const seed of MASTER_SEEDS){const d=(defs??[]).find((x:Definition)=>x.master_key===seed.key);if(!d)continue;for(const f of seed.fields){seedFields.push({tenant_id:m.tenant_id,definition_id:d.id,field_key:f.key,display_label:f.label,field_type:f.type??"text",is_required:!!f.required,is_unique:!!f.unique,options:f.options??[],validation:f.validation??{},dependency:f.dependency??{},reference_definition_id:f.reference?((defs??[]).find((x:Definition)=>x.master_key===f.reference)?.id??null):null,is_system:true});}}
+   if(seedFields.length){const {error:fieldsErr}=await supabase.from("master_fields").upsert(seedFields,{onConflict:"tenant_id,definition_id,field_key",ignoreDuplicates:true});if(fieldsErr)throw fieldsErr;}
+   setDefinitions((defs??[]) as Definition[]);setSelectedId(current=>current&&((defs??[]) as Definition[]).some(d=>d.id===current)?current:((defs??[])[0]?.id??""));
+  }catch(e){setError(e instanceof Error?e.message:"Unable to initialize master catalogue.");}
+  finally{setLoading(false);}
+ },[user]);
 
-export function MasterManagement() {
-  const { user } = useAuth();
-  const [workspace, setWorkspace] = useState<Workspace | null>(null);
-  const [rows, setRows] = useState<MasterRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [search, setSearch] = useState("");
-  const [typeFilter, setTypeFilter] = useState("All");
-  const [editing, setEditing] = useState<MasterRow | null>(null);
-  const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState<MasterForm>(initialForm);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+ const loadRecords=useCallback(async()=>{
+  if(!supabase||!workspace||!selected)return;
+  setLoading(true);setError("");
+  try{
+   const {data:f,error:fe}=await supabase.from("master_fields").select("id,field_key,display_label,field_type,is_required,is_unique,options,validation,dependency,reference_definition_id").eq("tenant_id",workspace.tenant_id).eq("definition_id",selected.id).order("sort_order");if(fe)throw fe;setFields((f??[]) as Field[]);
+   let q=supabase.from("master_records").select("id,master_code,master_name,display_name,description,status,custom_values,parent_record_id,updated_at,approval_status").eq("tenant_id",workspace.tenant_id).eq("definition_id",selected.id).neq("status","archived").order("updated_at",{ascending:false}).limit(1000);
+   if(selected.scope_level!=="tenant")q=q.eq("company_id",workspace.company_id);else q=q.is("company_id",null);
+   if(selected.scope_level==="branch")q=q.eq("branch_id",workspace.branch_id);else q=q.is("branch_id",null);
+   if(statusFilter==="all")q=q.neq("status","archived");else q=q.eq("status",statusFilter);
+   const {data:r,error:re}=await q;if(re)throw re;setRows((r??[]) as RecordRow[]);
+  }catch(e){setError(e instanceof Error?e.message:"Unable to load master records.");}
+  finally{setLoading(false);}
+ },[workspace,selected,statusFilter,definitions]);
 
-  const load = useCallback(async () => {
-    if (!supabase || !user) { setLoading(false); return; }
-    setLoading(true); setError("");
-    try {
-      const { data: membership, error: membershipError } = await supabase.from("tenant_memberships")
-        .select("tenant_id").eq("user_id", user.id).eq("status", "active").limit(1).maybeSingle();
-      if (membershipError) throw membershipError;
-      if (!membership) { setWorkspace(null); setRows([]); return; }
-      const { data: company, error: companyError } = await supabase.from("companies")
-        .select("id,display_name").eq("tenant_id", membership.tenant_id).eq("status", "active").limit(1).maybeSingle();
-      if (companyError) throw companyError;
-      if (!company) { setWorkspace(null); setRows([]); return; }
-      const { data: branch, error: branchError } = await supabase.from("branches")
-        .select("id").eq("company_id", company.id).eq("status", "active").limit(1).maybeSingle();
-      if (branchError) throw branchError;
-      setWorkspace({ tenant_id: membership.tenant_id, company_id: company.id, branch_id: branch?.id ?? null, company_name: company.display_name });
-      const { data, error: recordsError } = await supabase.from("business_records")
-        .select("id,record_code,payload,status,created_at,updated_at")
-        .eq("tenant_id", membership.tenant_id).eq("company_id", company.id)
-        .eq("module_key", "masters").eq("entity_type", "master")
-        .order("updated_at", { ascending: false }).limit(1000);
-      if (recordsError) throw recordsError;
-      setRows((data ?? []) as MasterRow[]);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to load master records.");
-    } finally { setLoading(false); }
-  }, [user]);
+ useEffect(()=>{void bootstrap();},[bootstrap]);
+ useEffect(()=>{if(workspace&&selected)void loadRecords();},[workspace,selectedId,statusFilter,loadRecords]);
 
-  useEffect(() => { void load(); }, [load]);
-
-  const filtered = useMemo(() => rows.filter(row => {
-    const matchesType = typeFilter === "All" || row.payload.master_type === typeFilter;
-    const haystack = [row.record_code, row.payload.master_type, row.payload.name, row.payload.short_code, row.payload.parent_name].join(" ").toLowerCase();
-    return matchesType && haystack.includes(search.toLowerCase());
-  }), [rows, search, typeFilter]);
-
-  const startNew = () => { setEditing(null); setForm(initialForm()); setShowForm(true); setError(""); setNotice(""); };
-  const startEdit = (row: MasterRow) => {
-    setEditing(row);
-    setForm({
-      master_type: (MASTER_TYPES.includes(row.payload.master_type as MasterType) ? row.payload.master_type : "Unit of Measure") as MasterType,
-      name: text(row.payload.name), short_code: text(row.payload.short_code), parent_name: text(row.payload.parent_name),
-      description: text(row.payload.description), rate: text(row.payload.rate), is_default: Boolean(row.payload.is_default), status: row.status,
-    });
-    setShowForm(true); setError(""); setNotice("");
-  };
-
-  const save = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!supabase || !user || !workspace) return;
-    setSaving(true); setError(""); setNotice("");
-    try {
-      const name = form.name.trim();
-      if (!name) throw new Error("Master name is required.");
-      const duplicate = rows.find(row => row.id !== editing?.id && row.status !== "archived"
-        && row.payload.master_type === form.master_type
-        && text(row.payload.name).trim().toLowerCase() === name.toLowerCase());
-      if (duplicate) throw new Error("This master name already exists in the selected category.");
-      const payload = {
-        master_type: form.master_type, name, short_code: form.short_code.trim().toUpperCase() || null,
-        parent_name: form.parent_name.trim() || null, description: form.description.trim() || null,
-        rate: form.rate.trim() ? Number(form.rate) : null, is_default: form.is_default,
-      };
-      if (payload.rate !== null && (!Number.isFinite(payload.rate) || payload.rate < 0 || payload.rate > 100)) {
-        throw new Error("Rate must be between 0 and 100.");
-      }
-      if (payload.is_default) {
-        const previousDefaults = rows.filter(row => row.id !== editing?.id
-          && row.payload.master_type === form.master_type && row.payload.is_default);
-        for (const previous of previousDefaults) {
-          const { error: clearError } = await supabase.from("business_records")
-            .update({ payload: { ...previous.payload, is_default: false }, updated_by: user.id })
-            .eq("id", previous.id);
-          if (clearError) throw clearError;
-        }
-      }
-      if (editing) {
-        const { error: updateError } = await supabase.from("business_records")
-          .update({ payload, status: form.status, updated_by: user.id }).eq("id", editing.id);
-        if (updateError) throw updateError;
-        setNotice("Master record updated.");
-      } else {
-        const { data: code, error: numberError } = await supabase.rpc("next_document_number", {
-          p_tenant_id: workspace.tenant_id, p_company_id: workspace.company_id, p_branch_id: workspace.branch_id,
-          p_document_type: "MASTER", p_prefix: "MST-", p_padding: 5,
-        });
-        if (numberError) throw numberError;
-        const { error: insertError } = await supabase.from("business_records").insert({
-          tenant_id: workspace.tenant_id, company_id: workspace.company_id, branch_id: workspace.branch_id,
-          module_key: "masters", entity_type: "master", record_code: code, payload,
-          status: form.status, created_by: user.id, updated_by: user.id,
-        });
-        if (insertError) throw insertError;
-        setNotice("Master record saved with an automatically generated code.");
-      }
-      setShowForm(false); await load();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to save master record.");
-    } finally { setSaving(false); }
-  };
-
-  return <section className="workspace-card">
-    <div className="workspace-toolbar">
-      <div><span className="workspace-eyebrow">CENTRAL MASTER CATALOGUE</span><h2>Master Management</h2>
-        <p>{workspace ? workspace.company_name : "Company workspace"} · {rows.length} master records · {MASTER_TYPES.length} master categories</p></div>
-      <button className="button button-primary" onClick={startNew}><Plus size={16} /> Add Master</button>
-    </div>
-    {notice && <div className="workspace-success"><CheckCircle2 size={16} />{notice}</div>}
-    {error && <div className="workspace-error"><AlertCircle size={16} />{error}</div>}
-    <div className="workspace-register-tools">
-      <div className="workspace-search"><Search size={16} /><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search code, master name or category" /></div>
-      <select aria-label="Filter master category" value={typeFilter} onChange={event => setTypeFilter(event.target.value)}>
-        <option>All</option>{MASTER_TYPES.map(type => <option key={type}>{type}</option>)}
-      </select>
-      <button className="button button-light" onClick={() => void load()} disabled={loading}><RefreshCw size={15} /> Refresh</button>
-    </div>
-    {loading ? <div className="workspace-loading"><LoaderCircle className="spin" size={20} /> Loading master catalogue…</div>
-      : filtered.length === 0 ? <div className="workspace-empty"><ClipboardList size={30} /><strong>No master records found</strong>
-        <span>Create shared masters here; each record receives a unique system code.</span>
-        <button className="button button-primary" onClick={startNew}><Plus size={15} /> Add first master</button></div>
-      : <div className="workspace-table-wrap"><table className="workspace-table"><thead><tr>
-        <th>MASTER CODE</th><th>CATEGORY</th><th>MASTER NAME</th><th>SHORT CODE</th><th>PARENT</th><th>RATE</th><th>STATUS</th><th>ACTION</th>
-      </tr></thead><tbody>{filtered.map(row => <tr key={row.id}>
-        <td className="workspace-code">{row.record_code}</td><td>{text(row.payload.master_type)}</td>
-        <td><strong>{text(row.payload.name)}</strong><small>{text(row.payload.description)}</small></td>
-        <td>{text(row.payload.short_code) || "—"}</td><td>{text(row.payload.parent_name) || "—"}</td>
-        <td>{row.payload.rate == null ? "—" : text(row.payload.rate) + "%"}</td>
-        <td><span className={"status status-" + row.status}>{row.status}</span>{row.payload.is_default && <small>Default</small>}</td>
-        <td><button className="icon-button" aria-label={"Edit " + text(row.payload.name)} onClick={() => startEdit(row)}><Pencil size={15} /></button></td>
-      </tr>)}</tbody></table></div>}
-    {showForm && <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setShowForm(false); }}>
-      <section className="modal-card" role="dialog" aria-modal="true" aria-labelledby="master-form-title">
-        <div className="modal-header"><div><span className="workspace-eyebrow">{editing ? "UPDATE MASTER" : "NEW MASTER"}</span><h2 id="master-form-title">{editing ? "Edit Master" : "Create Master"}</h2></div>
-          <button className="icon-button" aria-label="Close form" onClick={() => setShowForm(false)}><X size={18} /></button></div>
-        <form className="workspace-form" onSubmit={save}>
-          <label>Master Category<select required value={form.master_type} onChange={event => setForm({ ...form, master_type: event.target.value as MasterType })}>
-            {MASTER_TYPES.map(type => <option key={type}>{type}</option>)}</select></label>
-          <label>Master Name<input required maxLength={120} value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} /></label>
-          <div className="workspace-form-grid">
-            <label>Short Code<input maxLength={30} value={form.short_code} onChange={event => setForm({ ...form, short_code: event.target.value })} placeholder="Auto-generated record code is separate" /></label>
-            <label>Parent / Group<input maxLength={120} value={form.parent_name} onChange={event => setForm({ ...form, parent_name: event.target.value })} /></label>
-          </div>
-          <div className="workspace-form-grid">
-            <label>Rate (%)<input type="number" min="0" max="100" step="0.01" value={form.rate} onChange={event => setForm({ ...form, rate: event.target.value })} placeholder="For tax / discount masters" /></label>
-            <label>Status<select value={form.status} onChange={event => setForm({ ...form, status: event.target.value })}><option value="active">Active</option><option value="inactive">Inactive</option><option value="archived">Archived</option></select></label>
-          </div>
-          <label>Description<textarea rows={3} value={form.description} onChange={event => setForm({ ...form, description: event.target.value })} /></label>
-          <label className="workspace-checkbox"><input type="checkbox" checked={form.is_default} onChange={event => setForm({ ...form, is_default: event.target.checked })} /> Set as default for this category</label>
-          {error && <div className="workspace-error"><AlertCircle size={16} />{error}</div>}
-          <div className="modal-actions"><button type="button" className="button button-light" onClick={() => setShowForm(false)}>Cancel</button>
-            <button className="button button-primary" disabled={saving}>{saving ? <LoaderCircle className="spin" size={16} /> : null}{editing ? "Save changes" : "Save master"}</button></div>
-        </form>
-      </section>
-    </div>}
-  </section>;
+ const visible=useMemo(()=>rows.filter(r=>[r.master_code,r.master_name,r.display_name,...fields.map(f=>str(r.custom_values[f.field_key]))].join(" ").toLowerCase().includes(search.toLowerCase())),[rows,search,fields]);
+ const openNew=()=>{setEditing(null);setForm(Object.fromEntries(fields.map(f=>[f.field_key,f.field_type==="boolean"?false:""])));setOpen(true);setError("");setNotice("");};
+ const openEdit=(r:RecordRow)=>{setEditing(r);setForm({...Object.fromEntries(fields.map(f=>[f.field_key,f.field_type==="boolean"?Boolean(r.custom_values[f.field_key]):str(r.custom_values[f.field_key])])),__parent:r.parent_record_id??""});setOpen(true);setError("");setNotice("");};
+ const validate=(name:string)=>{if(!name.trim())throw new Error("Master Name is required.");for(const f of fields){const v=form[f.field_key];if(f.is_required&&(v===undefined||v===null||String(v).trim()===""))throw new Error(f.display_label+" is required.");if(f.field_type==="number"||f.field_type==="decimal"){if(v!==""&&v!==undefined&&(!Number.isFinite(Number(v))||Number(v)<0))throw new Error(f.display_label+" must be a valid non-negative number.");}if(f.field_type==="email"&&v&& !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v)))throw new Error("Enter a valid "+f.display_label+".");if(f.field_type==="url"&&v){try{new URL(String(v));}catch{throw new Error("Enter a valid URL for "+f.display_label+".");}}}};
+ const save=async(e:FormEvent)=>{e.preventDefault();if(!supabase||!workspace||!selected||!user)return;setSaving(true);setError("");setNotice("");
+  try{
+   const name=str((document.getElementById("master-record-name") as HTMLInputElement|null)?.value??"").trim();
+   validate(name);
+   const values:Record<string,unknown>={};for(const f of fields)values[f.field_key]=form[f.field_key]??null;
+   const companyId=selected.scope_level==="tenant"?null:workspace.company_id;const branchId=selected.scope_level==="branch"?workspace.branch_id:null;const parentId=str(form.__parent)||null;
+   if(editing){const {error:ue}=await supabase.from("master_records").update({master_name:name,display_name:str(values.display_name)||name,description:str(values.description)||null,status:str(values.status||"active").toLowerCase(),effective_start_date:str(values.effective_from)||null,effective_end_date:str(values.effective_to)||null,custom_values:values,parent_record_id:parentId,updated_by:user.id}).eq("id",editing.id);if(ue)throw ue;setNotice("Master updated successfully.");}
+   else{const {data:code,error:codeErr}=await supabase.rpc("next_master_code",{p_definition_id:selected.id,p_company_id:companyId,p_branch_id:branchId});if(codeErr)throw codeErr;
+    const {error:ie}=await supabase.from("master_records").insert({tenant_id:workspace.tenant_id,definition_id:selected.id,company_id:companyId,branch_id:branchId,master_code:code,master_name:name,display_name:str(values.display_name)||name,description:str(values.description)||null,status:str(values.status||"active").toLowerCase(),effective_start_date:str(values.effective_from)||null,effective_end_date:str(values.effective_to)||null,custom_values:values,parent_record_id:parentId,created_by:user.id,updated_by:user.id});if(ie)throw ie;setNotice("Master created with code "+code+".");}
+   setOpen(false);await loadRecords();
+  }catch(e){setError(e instanceof Error?e.message:"Unable to save master.");}finally{setSaving(false);}
+ };
+ const reviewApproval=async(r:RecordRow,decision:"approved"|"rejected")=>{if(!supabase||!user||!window.confirm((decision==="approved"?"Approve ":"Reject ")+r.master_name+"?"))return;const {error:e}=await supabase.rpc("review_master_record",{p_record_id:r.id,p_decision:decision,p_remarks:null});if(e)setError(e.message);else{setNotice("Master "+decision+".");await loadRecords();}};
+ const restore=async(r:RecordRow)=>{if(!supabase||!user)return;const {error:e}=await supabase.from("master_records").update({status:"active",updated_by:user.id}).eq("id",r.id);if(e)setError(e.message);else{setNotice("Master restored and activated.");await loadRecords();}};
+ const openHistory=async(r:RecordRow)=>{if(!supabase||!workspace)return;const {data,error:e}=await supabase.from("master_audit_logs").select("id,action,before_data,after_data,actor_id,occurred_at").eq("tenant_id",workspace.tenant_id).eq("record_id",r.id).order("occurred_at",{ascending:false}).limit(50);if(e){setError(e.message);return;}setAuditRows((data??[]) as Record<string,unknown>[]);setHistoryOpen(true);};
+ const addField=async(e:FormEvent)=>{e.preventDefault();if(!supabase||!workspace||!selected)return;const key=fieldKey.trim().toLowerCase().replace(/[^a-z0-9_]+/g,"_");if(!key||!fieldLabel.trim())return;try{const {error:e1}=await supabase.from("master_fields").insert({tenant_id:workspace.tenant_id,definition_id:selected.id,field_key:key,display_label:fieldLabel.trim(),field_type:fieldKind,is_required:fieldRequired,is_system:false});if(e1)throw e1;setShowFieldDesigner(false);setFieldLabel("");setFieldKey("");setFieldRequired(false);setNotice("Custom field added to "+selected.display_name+".");await loadRecords();}catch(err){setError(err instanceof Error?err.message:"Unable to add field.");}};
+ const archive=async(r:RecordRow)=>{if(!supabase||!user||!window.confirm("Archive "+r.master_name+"? Historical references will be preserved."))return;const {error:e}=await supabase.from("master_records").update({status:"archived",updated_by:user.id}).eq("id",r.id);if(e)setError(e.message);else{setNotice("Master archived; its history and references are preserved.");await loadRecords();}};
+ const duplicate=async(r:RecordRow)=>{if(!supabase||!user||!workspace||!selected)return;setSaving(true);try{const {data:code,error:ce}=await supabase.rpc("next_master_code",{p_definition_id:selected.id,p_company_id:selected.scope_level==="tenant"?null:workspace.company_id,p_branch_id:selected.scope_level==="branch"?workspace.branch_id:null});if(ce)throw ce;const {error:e}=await supabase.from("master_records").insert({tenant_id:workspace.tenant_id,definition_id:selected.id,company_id:selected.scope_level==="tenant"?null:workspace.company_id,branch_id:selected.scope_level==="branch"?workspace.branch_id:null,master_code:code,master_name:r.master_name+" (Copy)",display_name:(r.display_name??r.master_name)+" (Copy)",description:r.description,custom_values:r.custom_values,status:"inactive",created_by:user.id,updated_by:user.id});if(e)throw e;setNotice("Inactive copy created: "+code);await loadRecords();}catch(e){setError(e instanceof Error?e.message:"Unable to duplicate master.");}finally{setSaving(false);}};
+ const exportCsv=()=>{if(!selected)return;const cols=["master_code","master_name","display_name","description","status",...fields.map(f=>f.field_key)];const lines=[cols.map(csvEscape).join(","),...visible.map(r=>cols.map(c=>csvEscape(c in r?r[c as keyof RecordRow]:r.custom_values[c])).join(","))];const blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=selected.master_key+"-masters.csv";a.click();URL.revokeObjectURL(url);};
+ const importCsv=async(e:ChangeEvent<HTMLInputElement>)=>{const file=e.target.files?.[0];if(!file||!supabase||!workspace||!selected||!user)return;setImporting(true);setError("");try{const textContent=await file.text();const lines=textContent.replace(/^\uFEFF/,"").split(/\r?\n/).filter(Boolean);if(lines.length<2)throw new Error("CSV must contain a header and at least one data row.");const parse=(line:string)=>line.match(/("([^"]|"")*"|[^,]*)(,|$)/g)?.map(x=>x.replace(/,$/,"").replace(/^"|"$/g,"").replace(/""/g,'"'))??[];const headers=parse(lines[0]);let ok=0;for(const line of lines.slice(1)){const cells=parse(line);const obj=Object.fromEntries(headers.map((h,i)=>[h,cells[i]??""]));const name=str(obj.master_name||obj.name).trim();if(!name)continue;const values=Object.fromEntries(fields.map(f=>[f.field_key,obj[f.field_key]??null]));const {data:code,error:ce}=await supabase.rpc("next_master_code",{p_definition_id:selected.id,p_company_id:selected.scope_level==="tenant"?null:workspace.company_id,p_branch_id:selected.scope_level==="branch"?workspace.branch_id:null});if(ce)throw ce;const {error:ie}=await supabase.from("master_records").insert({tenant_id:workspace.tenant_id,definition_id:selected.id,company_id:selected.scope_level==="tenant"?null:workspace.company_id,branch_id:selected.scope_level==="branch"?workspace.branch_id:null,master_code:code,master_name:name,display_name:obj.display_name||name,description:obj.description||null,status:(obj.status||"active").toLowerCase(),custom_values:values,created_by:user.id,updated_by:user.id});if(ie)throw ie;ok++;}setNotice(ok+" CSV rows imported.");await loadRecords();}catch(err){setError(err instanceof Error?err.message:"CSV import failed.");}finally{setImporting(false);e.target.value="";}};
+ const createCustom=async(e:FormEvent)=>{e.preventDefault();if(!supabase||!workspace||!user)return;const key=customKey.trim().toLowerCase().replace(/[^a-z0-9_]+/g,"_");if(!customName.trim()||!key) return;setSaving(true);try{const moduleKey="custom";const moduleName="Custom Masters";const groupKey="custom_registers";const groupName="Custom Registers";const {error:me}=await supabase.from("master_module_registry").upsert({tenant_id:workspace.tenant_id,module_key:moduleKey,display_name:moduleName},{onConflict:"tenant_id,module_key"});if(me)throw me;const {error:ge}=await supabase.from("master_group_registry").upsert({tenant_id:workspace.tenant_id,module_key:moduleKey,group_key:groupKey,display_name:groupName},{onConflict:"tenant_id,module_key,group_key"});if(ge)throw ge;const {data:d,error:de}=await supabase.from("master_definitions").insert({tenant_id:workspace.tenant_id,module_key:moduleKey,group_key:groupKey,master_key:key,display_name:customName.trim(),code_prefix:customPrefix.trim()||"CUS-",scope_level:"company",is_system:false,created_by:user.id}).select("id").single();if(de)throw de;const {error:fe}=await supabase.from("master_fields").insert({tenant_id:workspace.tenant_id,definition_id:d.id,field_key:"display_name",display_label:"Display Name",field_type:"text",is_required:true,is_system:false});if(fe)throw fe;setNotice("Custom master definition created.");setShowCustom(false);setCustomName("");setCustomKey("");await bootstrap();setSelectedId(d.id);}catch(err){setError(err instanceof Error?err.message:"Unable to create custom master.");}finally{setSaving(false);}};
+ const renderField=(f:Field)=>{const value=form[f.field_key]??(f.field_type==="boolean"?false:"");const type=fieldType(f.field_type);return <label key={f.id}>{f.display_label}{f.is_required?" *":""}{f.field_type==="textarea"?<textarea rows={3} required={f.is_required} value={str(value)} onChange={e=>setForm(v=>({...v,[f.field_key]:e.target.value}))}/>:f.field_type==="multiselect"?<select multiple value={Array.isArray(value)?value.map(String):[]} onChange={e=>setForm(v=>({...v,[f.field_key]:Array.from(e.target.selectedOptions).map(o=>o.value)}))}>{(f.options??[]).map(o=><option key={o} value={o}>{o}</option>)}</select>:f.field_type==="select"||f.field_type==="reference"?<select required={f.is_required} value={str(value)} onChange={e=>setForm(v=>({...v,[f.field_key]:e.target.value}))}><option value="">Select {f.display_label}</option>{(f.field_type==="reference"?(referenceOptions[f.field_key]??[]).filter(o=>{const dep=f.dependency as {field?:string;targetField?:string};return !dep.field||!str(form[dep.field])||str(o.customValues?.[dep.targetField??""])===str(form[dep.field]);}):(f.options??[]).map(o=>({value:o,label:o}))).map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>:f.field_type==="boolean"?<span className="master-toggle"><input type="checkbox" checked={Boolean(value)} onChange={e=>setForm(v=>({...v,[f.field_key]:e.target.checked}))}/> Enabled</span>:<input required={f.is_required} type={type} min={type==="number"?"0":undefined} step={type==="number"?"0.01":undefined} value={str(value)} onChange={e=>setForm(v=>({...v,[f.field_key]:e.target.value}))}/>}</label>;};
+ const groups=[...new Map(definitions.map(d=>[d.group_key,{key:d.group_key,name:MASTER_SEEDS.find(s=>s.groupKey===d.group_key)?.groupName??d.group_key,module: d.module_key}])).values()];
+ return <section className="workspace-card master-engine">
+  <div className="workspace-toolbar"><div><span className="workspace-eyebrow">CENTRAL MASTER DATA PLATFORM</span><h2>Master Management</h2><p>{workspace?.company_name??"Company workspace"} · {definitions.length} master definitions · {groups.length} master groups</p></div><div className="master-toolbar-actions"><button className="button button-light" onClick={()=>setShowCustom(true)}><Settings2 size={15}/> New Custom Master</button><button className="button button-light" onClick={()=>setShowFieldDesigner(true)} disabled={!selected}><Plus size={15}/> Add Field</button><button className="button button-primary" onClick={openNew} disabled={!selected}><Plus size={16}/> Add Master Record</button></div></div>
+  {notice&&<div className="workspace-success"><CheckCircle2 size={16}/>{notice}</div>}{error&&<div className="workspace-error"><AlertCircle size={16}/>{error}</div>}
+  <div className="master-engine-layout"><aside className="master-groups"><div className="master-group-heading"><Layers3 size={16}/> MASTER CATEGORIES</div>{groups.map(g=><div className="master-group" key={g.key}><span>{g.name}</span><small>{definitions.filter(d=>d.group_key===g.key).length}</small>{definitions.filter(d=>d.group_key===g.key).map(d=><button key={d.id} className={selectedId===d.id?"active":""} onClick={()=>setSelectedId(d.id)}>{d.display_name}</button>)}</div>)}</aside>
+   <div className="master-register"><div className="master-register-heading"><div><span className="workspace-eyebrow">{selected?.module_key.replace(/-/g," ").toUpperCase()??"MASTER CATALOGUE"}</span><h3>{selected?.display_name??"Select a master"}</h3><p>{selected?.description??"Choose a category from the left to manage its records."}</p></div><span className="master-scope">{selected?.scope_level??"company"} scope</span></div>
+    <div className="workspace-register-tools"><div className="workspace-search"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search master code, name or field values…"/></div><select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="active">Active</option><option value="inactive">Inactive</option><option value="pending_approval">Pending Approval</option><option value="rejected">Rejected</option><option value="all">All except archived</option><option value="archived">Archived</option></select><label className="master-import button button-light"><FileUp size={15}/> Import CSV<input type="file" accept=".csv,text/csv" onChange={e=>void importCsv(e)}/></label><button className="button button-light" onClick={exportCsv} disabled={!selected}><Download size={15}/> Export CSV</button><button className="button button-light" onClick={()=>void loadRecords()} disabled={loading}><RefreshCw size={15}/></button></div>
+    {loading?<div className="workspace-loading"><LoaderCircle className="spin" size={20}/> Loading secure master catalogue…</div>:visible.length===0?<div className="workspace-empty"><Database size={30}/><strong>No {selected?.display_name.toLowerCase()??"master"} records yet</strong><span>Create the first record. Codes, audit history and scope are managed automatically.</span><button className="button button-primary" onClick={openNew}><Plus size={15}/> Add first master</button></div>:<div className="workspace-table-wrap"><table className="workspace-table"><thead><tr><th>MASTER CODE</th><th>MASTER NAME</th>{fields.filter(f=>!["description","status","effective_from","effective_to"].includes(f.field_key)).slice(0,5).map(f=><th key={f.id}>{f.display_label.toUpperCase()}</th>)}<th>STATUS</th><th>UPDATED</th><th>ACTIONS</th></tr></thead><tbody>{visible.map(r=><tr key={r.id}><td className="workspace-code">{r.master_code}</td><td><strong>{r.master_name}</strong><small>{r.description??r.display_name??""}</small></td>{fields.filter(f=>!["description","status","effective_from","effective_to"].includes(f.field_key)).slice(0,5).map(f=><td key={f.id}>{str(r.custom_values[f.field_key])||"—"}</td>)}<td><span className={"workspace-status "+r.status}>{r.status.replace(/_/g," ")}</span></td><td>{new Date(r.updated_at).toLocaleDateString("en-IN")}</td><td><div className="workspace-row-actions"><button aria-label="Edit master" onClick={()=>openEdit(r)}><Pencil size={15}/></button><button aria-label="Duplicate master" onClick={()=>void duplicate(r)}><Copy size={15}/></button>{r.approval_status==="pending"?<><button aria-label="Approve master" onClick={()=>void reviewApproval(r,"approved")} title="Approve">✓</button><button aria-label="Reject master" onClick={()=>void reviewApproval(r,"rejected")} title="Reject">×</button></>:null}{r.status==="archived"?<button aria-label="Restore master" onClick={()=>void restore(r)}><RotateCcw size={15}/></button>:<button aria-label="Archive master" onClick={()=>void archive(r)}><Archive size={15}/></button>}<button aria-label="View audit history" onClick={()=>void openHistory(r)}><History size={15}/></button></div></td></tr>)}</tbody></table></div>}
+   </div>
+  </div>
+  {open&&selected&&<div className="workspace-modal-backdrop"><form className="workspace-modal master-record-form" onSubmit={save}><div className="workspace-modal-head"><div><span className="workspace-eyebrow">{editing?"UPDATE MASTER":"NEW MASTER RECORD"}</span><h3>{editing?"Edit "+selected.display_name:"Create "+selected.display_name}</h3></div><button type="button" className="workspace-modal-close" onClick={()=>setOpen(false)}>×</button></div><div className="catalog-form-intro"><strong>{selected.display_name}</strong><span>Fields marked * are required. Code is generated automatically; existing references remain unchanged.</span></div><label>Master Name *<input id="master-record-name" required maxLength={160} defaultValue={editing?.master_name??""} placeholder={"Enter "+selected.display_name.toLowerCase()+" name"}/></label><label>Parent / Group<select value={str(form.__parent)} onChange={e=>setForm(v=>({...v,__parent:e.target.value}))}><option value="">No parent (top level)</option>{rows.filter(r=>r.id!==editing?.id).map(r=><option key={r.id} value={r.id}>{r.master_code} · {r.master_name}</option>)}</select></label><div className="catalog-fields">{fields.map(renderField)}</div>{editing&&<p className="workspace-code-hint">Master Code: {editing.master_code} · immutable</p>}<div className="workspace-modal-actions"><button type="button" className="button button-light" onClick={()=>setOpen(false)}>Cancel</button><button className="button button-primary" disabled={saving}>{saving?<LoaderCircle className="spin" size={16}/>:null}{editing?"Save Changes":"Save Master"}</button></div></form></div>}
+  {showFieldDesigner&&<div className="workspace-modal-backdrop"><form className="workspace-modal" onSubmit={addField}><div className="workspace-modal-head"><div><span className="workspace-eyebrow">DYNAMIC FIELD BUILDER</span><h3>Add Field · {selected?.display_name}</h3></div><button type="button" className="workspace-modal-close" onClick={()=>setShowFieldDesigner(false)}>×</button></div><label>Field Label *<input required value={fieldLabel} onChange={e=>{setFieldLabel(e.target.value);setFieldKey(e.target.value.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,""));}}/></label><label>Field Key *<input required value={fieldKey} onChange={e=>setFieldKey(e.target.value)}/></label><label>Field Type<select value={fieldKind} onChange={e=>setFieldKind(e.target.value)}>{["text","textarea","number","decimal","date","datetime","boolean","email","phone","url","select","multiselect"].map(t=><option key={t} value={t}>{t}</option>)}</select></label><label className="workspace-checkbox"><input type="checkbox" checked={fieldRequired} onChange={e=>setFieldRequired(e.target.checked)}/> Mandatory field</label><div className="workspace-modal-actions"><button type="button" className="button button-light" onClick={()=>setShowFieldDesigner(false)}>Cancel</button><button className="button button-primary">Add Field</button></div></form></div>}
+  {showCustom&&<div className="workspace-modal-backdrop"><form className="workspace-modal" onSubmit={createCustom}><div className="workspace-modal-head"><div><span className="workspace-eyebrow">DYNAMIC MASTER DESIGNER</span><h3>Create Custom Master</h3></div><button type="button" className="workspace-modal-close" onClick={()=>setShowCustom(false)}>×</button></div><label>Master Name *<input required value={customName} onChange={e=>{setCustomName(e.target.value);setCustomKey(e.target.value.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,""));}}/></label><label>Master Key *<input required value={customKey} onChange={e=>setCustomKey(e.target.value)}/></label><label>Code Prefix<input value={customPrefix} onChange={e=>setCustomPrefix(e.target.value)}/></label><p className="catalog-form-intro">Creates a tenant-specific master definition. Add field designer and approval routing in the next delivery slice.</p><div className="workspace-modal-actions"><button type="button" className="button button-light" onClick={()=>setShowCustom(false)}>Cancel</button><button className="button button-primary" disabled={saving}>Create Definition</button></div></form></div>}
+  {historyOpen&&<div className="workspace-modal-backdrop"><section className="workspace-modal"><div className="workspace-modal-head"><div><span className="workspace-eyebrow">MASTER AUDIT TRAIL</span><h3>Record History</h3></div><button className="workspace-modal-close" onClick={()=>setHistoryOpen(false)}>×</button></div>{auditRows.length===0?<p>No audit events found.</p>:<div className="workspace-table-wrap"><table className="workspace-table"><thead><tr><th>EVENT</th><th>DATE & TIME</th><th>ACTOR</th></tr></thead><tbody>{auditRows.map((a,i)=><tr key={String(a.id??i)}><td>{str(a.action)}</td><td>{new Date(str(a.occurred_at)).toLocaleString("en-IN")}</td><td>{str(a.actor_id)||"System"}</td></tr>)}</tbody></table></div>}<div className="workspace-modal-actions"><button className="button button-light" onClick={()=>setHistoryOpen(false)}>Close</button></div></section></div>}
+  {importing&&<div className="workspace-loading"><LoaderCircle className="spin" size={18}/> Importing CSV rows…</div>}
+ </section>;
 }

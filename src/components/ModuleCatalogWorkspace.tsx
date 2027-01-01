@@ -1,0 +1,62 @@
+import { useCallback,useEffect,useMemo,useState,type FormEvent } from "react";
+import { AlertCircle,CheckCircle2,ClipboardList,LoaderCircle,Pencil,Plus,RefreshCw,Search,Trash2 } from "lucide-react";
+import { useAuth } from "../auth/AuthProvider";
+import { supabase } from "../lib/supabase";
+import type { ModuleItem } from "../data/modules";
+import { fieldsFor,submodulesFor,type FieldSpec } from "../data/moduleCatalog";
+
+type Row={id:string;record_code:string;payload:Record<string,unknown>;status:string;updated_at:string};
+type Workspace={tenant_id:string;company_id:string;branch_id:string|null;company_name:string};
+const str=(v:unknown)=>v==null?"":String(v);
+const blank=(fields:FieldSpec[])=>Object.fromEntries(fields.map(f=>[f.key,""])) as Record<string,string>;
+export function ModuleCatalogWorkspace({module}:{module:ModuleItem}){
+ const {user}=useAuth();const subs=submodulesFor(module);
+ const [subId,setSubId]=useState(subs[0]?.id??"general");const current=subs.find(s=>s.id===subId)??subs[0];
+ const [workspace,setWorkspace]=useState<Workspace|null>(null);const [rows,setRows]=useState<Row[]>([]);
+ const [loading,setLoading]=useState(true);const [saving,setSaving]=useState(false);const [search,setSearch]=useState("");
+ const [error,setError]=useState("");const [notice,setNotice]=useState("");const [open,setOpen]=useState(false);const [editing,setEditing]=useState<Row|null>(null);
+ const fields=useMemo(()=>fieldsFor(current.profile),[current.profile]);const [form,setForm]=useState<Record<string,string>>({});
+ const moduleKey=module.id.replace(/-/g,"_");
+ const load=useCallback(async()=>{
+  if(!supabase||!user){setLoading(false);return;}setLoading(true);setError("");
+  try{
+   const {data:m,error:me}=await supabase.from("tenant_memberships").select("tenant_id").eq("user_id",user.id).eq("status","active").limit(1).maybeSingle();if(me)throw me;if(!m)throw new Error("Active tenant membership not found.");
+   const {data:c,error:ce}=await supabase.from("companies").select("id,display_name").eq("tenant_id",m.tenant_id).eq("status","active").limit(1).maybeSingle();if(ce)throw ce;if(!c)throw new Error("Create or activate a company first.");
+   const {data:b,error:be}=await supabase.from("branches").select("id").eq("company_id",c.id).eq("status","active").limit(1).maybeSingle();if(be)throw be;
+   setWorkspace({tenant_id:m.tenant_id,company_id:c.id,branch_id:b?.id??null,company_name:c.display_name});
+   const {data:d,error:de}=await supabase.from("business_records").select("id,record_code,payload,status,updated_at").eq("tenant_id",m.tenant_id).eq("company_id",c.id).eq("module_key",moduleKey).eq("entity_type",current.id).order("updated_at",{ascending:false}).limit(1000);if(de)throw de;setRows((d??[]) as Row[]);
+  }catch(e){setError(e instanceof Error?e.message:"Unable to load register.");}finally{setLoading(false);}
+ },[user,moduleKey,current.id]);
+ useEffect(()=>{void load();},[load]);
+ const filtered=useMemo(()=>rows.filter(r=>[r.record_code,...Object.values(r.payload).map(str)].join(" ").toLowerCase().includes(search.toLowerCase())),[rows,search]);
+ const openNew=()=>{setEditing(null);setForm(blank(fields));setError("");setNotice("");setOpen(true);};
+ const openEdit=(r:Row)=>{setEditing(r);setForm(Object.fromEntries(fields.map(f=>[f.key,str(r.payload[f.key])])));setError("");setNotice("");setOpen(true);};
+ const save=async(e:FormEvent)=>{e.preventDefault();if(!supabase||!user||!workspace||!current)return;setSaving(true);setError("");setNotice("");
+  try{
+   for(const f of fields){if(f.required&&!str(form[f.key]).trim())throw new Error(f.label+" is required.");if(f.kind==="number"&&str(form[f.key]).trim()&&(!Number.isFinite(Number(form[f.key]))||Number(form[f.key])<0))throw new Error(f.label+" must be a valid non-negative number.");}
+   const payload=Object.fromEntries(fields.map(f=>[f.key,str(form[f.key]).trim()||null]));
+   const status=str(form.status)||"Draft";
+   if(editing){const {error:e1}=await supabase.from("business_records").update({payload:{...editing.payload,...payload},status:status.toLowerCase().replace(/\s+/g,"_"),updated_by:user.id}).eq("id",editing.id);if(e1)throw e1;setNotice("Record updated.");}
+   else{
+    const prefix=(current.id.replace(/[^a-z0-9]/gi,"").slice(0,5)||"DOC").toUpperCase()+"-";
+    const {data:code,error:ne}=await supabase.rpc("next_document_number",{p_tenant_id:workspace.tenant_id,p_company_id:workspace.company_id,p_branch_id:workspace.branch_id,p_document_type:(moduleKey+"_"+current.id).toUpperCase(),p_prefix:prefix,p_padding:5});if(ne)throw ne;
+    const {error:ie}=await supabase.from("business_records").insert({tenant_id:workspace.tenant_id,company_id:workspace.company_id,branch_id:workspace.branch_id,module_key:moduleKey,entity_type:current.id,record_code:code,payload,status:status.toLowerCase().replace(/\s+/g,"_"),created_by:user.id,updated_by:user.id});if(ie)throw ie;setNotice("Record created with automatic code "+code+".");
+   }
+   setOpen(false);await load();
+  }catch(e){setError(e instanceof Error?e.message:"Unable to save record.");}finally{setSaving(false);}
+ };
+ const remove=async(r:Row)=>{if(!supabase||!window.confirm("Delete "+r.record_code+"? This action is audit logged."))return;try{const {error:e}=await supabase.from("business_records").delete().eq("id",r.id);if(e)throw e;setNotice("Record deleted.");await load();}catch(e){setError(e instanceof Error?e.message:"Unable to delete record.");}};
+ const renderField=(f:FieldSpec)=><label key={f.key}>{f.label}{f.required?" *":""}{f.kind==="textarea"?<textarea rows={3} required={f.required} value={form[f.key]??""} placeholder={f.placeholder} onChange={e=>setForm(v=>({...v,[f.key]:e.target.value}))}/>:f.kind==="select"?<select required={f.required} value={form[f.key]??""} onChange={e=>setForm(v=>({...v,[f.key]:e.target.value}))}><option value="">Select {f.label}</option>{(f.options??[]).map(o=><option key={o}>{o}</option>)}</select>:<input required={f.required} type={f.kind??"text"} step={f.step} value={form[f.key]??""} placeholder={f.placeholder} onChange={e=>setForm(v=>({...v,[f.key]:e.target.value}))}/>}</label>;
+ return <section className="workspace-card module-catalog-workspace">
+  <div className="workspace-toolbar"><div><span className="workspace-eyebrow">{module.name.toUpperCase()}</span><h2>{current.name} Register</h2><p>{workspace?.company_name??"Company workspace"} · {rows.length} records · Dedicated submodule register</p></div><button className="button button-primary" onClick={openNew}><Plus size={16}/> Add {current.name.replace(/s$/,"")}</button></div>
+  <div className="catalog-subnav">{subs.map(s=><button key={s.id} className={s.id===subId?"active":""} onClick={()=>{setSubId(s.id);setSearch("");setOpen(false);}}>{s.name}</button>)}</div>
+  {notice&&<div className="workspace-success"><CheckCircle2 size={16}/>{notice}</div>}{error&&<div className="workspace-error"><AlertCircle size={16}/>{error}</div>}
+  <div className="workspace-register-tools"><div className="workspace-search"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder={"Search "+current.name.toLowerCase()+" records…"}/></div><button className="button button-light" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> Refresh</button></div>
+  {loading?<div className="workspace-loading"><LoaderCircle className="spin" size={20}/> Loading secure register…</div>:filtered.length===0?<div className="workspace-empty"><ClipboardList size={30}/><strong>No {current.name.toLowerCase()} found</strong><span>Create the first entry. Its document code will be generated automatically.</span><button className="button button-primary" onClick={openNew}><Plus size={15}/> Add first record</button></div>:
+   <div className="workspace-table-wrap"><table className="workspace-table"><thead><tr><th>DOCUMENT CODE</th><th>NAME / TITLE</th><th>REFERENCE</th><th>DATE</th><th>AMOUNT</th><th>STATUS</th><th>UPDATED</th><th>ACTIONS</th></tr></thead><tbody>{filtered.map(r=><tr key={r.id}><td className="workspace-code">{r.record_code}</td><td><strong>{str(r.payload.name)||str(r.payload.customer)||str(r.payload.party)||str(r.payload.employee)||"—"}</strong><small>{str(r.payload.description)||str(r.payload.reference)}</small></td><td>{str(r.payload.reference)||str(r.payload.transaction_ref)||"—"}</td><td>{str(r.payload.document_date)||str(r.payload.invoice_date)||str(r.payload.payment_date)||"—"}</td><td>{str(r.payload.amount)||str(r.payload.grand_total)||str(r.payload.amount_paid)||"—"}</td><td><span className={"workspace-status "+r.status}>{r.status.replace(/_/g," ")}</span></td><td>{new Date(r.updated_at).toLocaleDateString("en-IN")}</td><td><div className="workspace-row-actions"><button aria-label="Edit record" onClick={()=>openEdit(r)}><Pencil size={15}/></button><button aria-label="Delete record" onClick={()=>void remove(r)}><Trash2 size={15}/></button></div></td></tr>)}</tbody></table></div>}
+  {open&&<div className="workspace-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setOpen(false);}}><form className="workspace-modal catalog-form" onSubmit={save}><div className="workspace-modal-head"><div><span className="workspace-eyebrow">{editing?"EDIT "+current.name.toUpperCase():"NEW "+current.name.toUpperCase()}</span><h3>{editing?"Update "+current.name:"Create "+current.name}</h3></div><button type="button" className="workspace-modal-close" onClick={()=>setOpen(false)}>×</button></div>
+   <div className="catalog-form-intro"><strong>{current.name}</strong><span>{current.description}. Fields marked * are required. Code is system-generated.</span></div><div className="catalog-fields">{fields.map(renderField)}</div>{editing&&<p className="workspace-code-hint">Document code: {editing.record_code} · Code cannot be changed.</p>}
+   {error&&<div className="workspace-error"><AlertCircle size={16}/>{error}</div>}<div className="workspace-modal-actions"><button type="button" className="button button-light" onClick={()=>setOpen(false)}>Cancel</button><button className="button button-primary" disabled={saving}>{saving?<LoaderCircle className="spin" size={16}/>:null}{editing?"Save changes":"Save record"}</button></div>
+  </form></div>}
+ </section>;
+}

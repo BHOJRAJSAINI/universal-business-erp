@@ -222,3 +222,36 @@
 .order-item-summary b{color:#263247}
 .order-item-summary strong{color:#174f9a;font-size:13px}
 @media(max-width:700px){.order-item-heading,.order-item-summary{align-items:stretch;flex-direction:column}.order-item-summary>div{justify-content:space-between}}
+
+/* Universal master engine */
+.master-toolbar-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.master-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
+.master-kpi-grid>div{padding:15px 17px;border:1px solid #eceef5;border-radius:13px;background:linear-gradient(145deg,#fff,#fafaff);display:flex;flex-direction:column;gap:5px}
+.master-kpi-grid strong{font:800 22px Manrope,sans-serif;color:#5149b8}
+.master-kpi-grid span{font-size:11px;color:#85869a}
+.master-engine-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:17px;align-items:start}
+.master-engine-sidebar{border:1px solid #eceef5;border-radius:13px;background:#fbfbfe;padding:11px;display:flex;flex-direction:column;gap:4px;max-height:680px;overflow:auto}
+.master-engine-sidebar>strong{font-size:9px;letter-spacing:1.2px;color:#9899aa;padding:8px 9px 10px}
+.master-engine-sidebar>button{border:0;background:transparent;text-align:left;border-radius:8px;padding:9px 10px;color:#606176;font-size:11px;display:flex;flex-direction:column;gap:3px}
+.master-engine-sidebar>button:hover,.master-engine-sidebar>button.active{background:#eeedff;color:#5b50c4;font-weight:700}
+.master-engine-sidebar>button small{font-size:9px;color:#999aab;font-weight:400}
+.master-engine-main{min-width:0}
+.master-filter-row{display:flex;gap:8px;align-items:center;margin-bottom:13px;flex-wrap:wrap}
+.master-filter-row .workspace-search{flex:1;min-width:190px}
+.master-filter-row select{height:36px;max-width:190px;border:1px solid #e7e8f0;border-radius:8px;background:#fff;padding:0 10px;color:#55566b;font-size:11px}
+.master-selected-context{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #eff0f5;padding:5px 2px 12px;margin-bottom:4px}
+.master-selected-context span{font:700 13px Manrope,sans-serif;color:#35364b}
+.master-selected-context small{font-size:10px;color:#999aab;text-transform:capitalize}
+.master-pagination{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 3px;color:#85869a;font-size:10px}
+.master-pagination>div{display:flex;align-items:center;gap:10px}
+.master-pagination .button{min-height:30px;padding:0 10px;font-size:10px}
+.master-engine-modal{max-width:680px!important;max-height:90vh;overflow:auto}
+.master-engine-modal .workspace-form{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.master-engine-modal .workspace-form>label{min-width:0}
+.master-engine-modal .workspace-form>label:first-child,.master-engine-modal .workspace-form>label:nth-last-child(3),.master-engine-modal .master-import-inline,.master-engine-modal .workspace-error,.master-engine-modal .modal-actions{grid-column:1/-1}
+.master-engine-modal .workspace-form-grid{grid-column:1/-1}
+.master-import-inline{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.master-import-inline .button{display:inline-flex;align-items:center;gap:7px}
+.master-import-inline small{font-size:10px;color:#9293a4}
+@media(max-width:900px){.master-engine-layout{grid-template-columns:1fr}.master-engine-sidebar{max-height:180px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.master-engine-sidebar>strong{grid-column:1/-1}.master-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.master-filter-row{align-items:stretch}.master-filter-row select{max-width:none;flex:1}.master-pagination{align-items:flex-start;flex-direction:column}.master-engine-modal .workspace-form{grid-template-columns:1fr}.master-engine-modal .workspace-form>label,.master-engine-modal .workspace-form>label:first-child,.master-engine-modal .workspace-form>label:nth-last-child(3),.master-engine-modal .master-import-inline,.master-engine-modal .workspace-error,.master-engine-modal .modal-actions,.master-engine-modal .workspace-form-grid{grid-column:1}.master-toolbar-actions{width:100%}}

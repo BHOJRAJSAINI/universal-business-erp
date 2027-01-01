@@ -13,6 +13,13 @@ const recordSources:Record<string,{module:string;entity:string;nameKeys:string[]
  product:{module:"inventory",entity:"item",nameKeys:["name","item_name","product_name"]},
  vehicle:{module:"logistics",entity:"vehicle",nameKeys:["name","registration_no","vehicle_number"]},
  project:{module:"projects",entity:"project",nameKeys:["name","project_name"]},
+ recruitment:{module:"hr",entity:"recruitment",nameKeys:["job_title","name"]},
+ candidate:{module:"hr",entity:"candidate",nameKeys:["candidate_name","name"]},
+ interview:{module:"hr",entity:"interview",nameKeys:["interview_title","name"]},
+ offer:{module:"hr",entity:"offer",nameKeys:["offer_title","name"]},
+ onboarding:{module:"hr",entity:"onboarding",nameKeys:["employee_name","name"]},
+ resignation:{module:"hr",entity:"resignation",nameKeys:["employee","name"]},
+ manpower_requisition:{module:"hr",entity:"manpower_requisition",nameKeys:["designation","name"]},
 };
 
 export function OperationalRecordSelect({source,tenantId,companyId,label,value,required,onChange}:Props){

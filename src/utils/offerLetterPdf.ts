@@ -53,11 +53,11 @@ export function createOfferLetterPdf(payload: OfferLetterPayload, companyName: s
     lines.push({ text: "", gapAfter: 4 });
   };
   const heading = (text: string) => {
-    lines.push({ text: text.toUpperCase(), bold: true, size: 11, gapAfter: 3 });
+    lines.push({ text: text.toUpperCase(), bold: true, size: 11, gapAfter: 18 });
   };
   const field = (label: string, key: string) => {
     const v = value(payload, key);
-    if (v) paragraph(label + ": " + v);
+    if (v) paragraph(label + ": " + (["annual_ctc","fixed_ctc","variable_ctc","monthly_gross","basic_salary","hra","special_allowance","conveyance_allowance","medical_allowance","other_earnings","performance_bonus","joining_bonus","retention_bonus","other_allowances","total_cost_to_company"].includes(key) ? currency + " " + money(payload, key) : v));
   };
 
   paragraph(companyName || "Company Name", true, 16);

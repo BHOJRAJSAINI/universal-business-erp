@@ -115,7 +115,7 @@ export function ModuleCatalogWorkspace({module}:{module:ModuleItem}){
    if(module.id==="hr"&&workflowSource){payload.workflow_source_id=workflowSource.id;payload.workflow_source_code=workflowSource.record_code;payload.workflow_source_type=workflowSource.payload.__source_entity_type||current.id;payload.workflow_chain_id=workflowSource.payload.workflow_chain_id||workflowSource.id;}
    const supportsDocuments=["customer","supplier","item","employee","candidate","offer","onboarding"].includes(current.id);
    if(supportsDocuments){for(const file of pendingFiles){if(file.size>10*1024*1024)throw new Error(file.name+" exceeds the 10 MB file limit.");if(!DOCUMENT_MIME_TYPES.includes(file.type))throw new Error(file.name+" has an unsupported file type.");}}
-   if(current.id==="employee"&&!str(payload.name).trim())payload.name=[payload.first_name,payload.middle_name,payload.last_name].filter(Boolean).join(" ");
+   if((current.id==="employee"||current.id==="onboarding")&&!str(payload.name).trim())payload.name=current.id==="onboarding"?str(payload.employee_name):[payload.first_name,payload.middle_name,payload.last_name].filter(Boolean).join(" ");
    if(current.id==="customer"&&!str(payload.name).trim())payload.name=str(payload.legal_name)||str(payload.trade_name);
    if(current.id==="supplier"&&!str(payload.name).trim())payload.name=str(payload.legal_name)||str(payload.trade_name);
    if(current.id==="item"&&!str(payload.name).trim())payload.name=str(payload.item_name)||str(payload.sku);

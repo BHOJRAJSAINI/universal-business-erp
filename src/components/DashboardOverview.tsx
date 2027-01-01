@@ -8,9 +8,9 @@ const label=(v:unknown)=>typeof v==="string"?v:v==null?"":String(v);
 const title=(v:string)=>v.replace(/[-_]/g," ").replace(/\b\w/g,c=>c.toUpperCase());
 export function DashboardOverview(){
  const {user}=useAuth();const [snapshot,setSnapshot]=useState<Snapshot|null>(null);const [loading,setLoading]=useState(true);const [error,setError]=useState("");
- const load=useCallback(async()=>{if(!supabase||!user){setLoading(false);return;}setLoading(true);setError("");try{
-  const {data:m,error:me}=await supabase.from("tenant_memberships").select("tenant_id").eq("user_id",user.id).eq("status","active").limit(1).maybeSingle();if(me)throw me;if(!m){setSnapshot(null);return;}
-  const {data:c,error:ce}=await supabase.from("companies").select("id,display_name").eq("tenant_id",m.tenant_id).eq("status","active").limit(1).maybeSingle();if(ce)throw ce;if(!c){setSnapshot(null);return;}
+ const load=useCallback(async()=>{if(!supabase||!user){setLoading(false);return;}const client=supabase;setLoading(true);setError("");try{
+  const {data:m,error:me}=await client.from("tenant_memberships").select("tenant_id").eq("user_id",user.id).eq("status","active").limit(1).maybeSingle();if(me)throw me;if(!m){setSnapshot(null);return;}
+  const {data:c,error:ce}=await client.from("companies").select("id,display_name").eq("tenant_id",m.tenant_id).eq("status","active").limit(1).maybeSingle();if(ce)throw ce;if(!c){setSnapshot(null);return;}
   const base=()=>supabase.from("business_records").select("id",{count:"exact",head:true}).eq("tenant_id",m.tenant_id).eq("company_id",c.id);
   const [all,active,crm,sales,recent]=await Promise.all([base(),base().eq("status","active"),base().eq("module_key","crm"),base().eq("module_key","sales"),supabase.from("business_records").select("id,record_code,module_key,payload,status,updated_at").eq("tenant_id",m.tenant_id).eq("company_id",c.id).order("updated_at",{ascending:false}).limit(8)]);
   for(const r of [all,active,crm,sales])if(r.error)throw r.error;if(recent.error)throw recent.error;

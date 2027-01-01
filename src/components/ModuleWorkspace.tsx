@@ -59,14 +59,13 @@ export function ModuleWorkspace({module}:{module:ModuleItem}){
   const payload={name:form.name.trim(),reference:form.reference.trim(),description:form.description.trim(),amount:form.amount.trim()||null};
   if(!payload.name)throw new Error("Name is required.");
   let recordId=editing?.id??"";
-  let recordCode=editing?.record_code??"";
   let attachments:StoredAttachment[]=Array.isArray(editing?.payload.attachments)?editing!.payload.attachments as StoredAttachment[]:[];
   if(editing){const {error:e1}=await supabase.from("business_records").update({payload:{...editing.payload,...payload},status:form.status,updated_by:user.id}).eq("id",editing.id);if(e1)throw e1;setNotice("Record updated.");}
   else{
    const {data:number,error:numberError}=await supabase.rpc("next_document_number",{p_tenant_id:workspace.tenant_id,p_company_id:workspace.company_id,p_branch_id:workspace.branch_id,p_document_type:moduleKey.toUpperCase(),p_prefix:moduleKey.slice(0,3).toUpperCase()+"-",p_padding:5});
    if(numberError)throw numberError;
    const {data:created,error:insertError}=await supabase.from("business_records").insert({tenant_id:workspace.tenant_id,company_id:workspace.company_id,branch_id:workspace.branch_id,module_key:moduleKey,entity_type:entityType,record_code:number,payload,status:form.status,created_by:user.id,updated_by:user.id}).select("id,record_code").single();
-   if(insertError)throw insertError;recordId=created.id;recordCode=created.record_code;setNotice("Record created with an automatically generated code.");
+   if(insertError)throw insertError;recordId=created.id;setNotice("Record created with an automatically generated code.");
   }
   if(pendingFiles.length){
    setAttachmentBusy(true);

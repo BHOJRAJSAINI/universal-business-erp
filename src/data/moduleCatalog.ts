@@ -1,4 +1,5 @@
 import type { ModuleItem } from "./modules";
+import { submoduleFields } from "./submoduleFields";
 
 export type FieldKind = "text" | "email" | "tel" | "number" | "date" | "select" | "textarea";
 export type FieldSpec = { key:string; label:string; kind?:FieldKind; required?:boolean; options?:string[]; placeholder?:string; step?:string };
@@ -75,5 +76,11 @@ const profiles:Record<string,FieldSpec[]> = {
  industry:[{key:"industry_type",label:"Industry Type"},{key:"configuration_key",label:"Configuration Key"},{key:"configuration_value",label:"Configuration Value",kind:"textarea"}],
  party:[{key:"party_type",label:"Party Type",kind:"select",options:["Customer","Supplier","Vendor","Partner","Other"]},{key:"contact_person",label:"Contact Person"},{key:"email",label:"Email",kind:"email"},{key:"phone",label:"Phone",kind:"tel"},{key:"gstin",label:"GSTIN"},{key:"billing_address",label:"Billing Address",kind:"textarea"}]
 };
-export function fieldsFor(profile:string):FieldSpec[]{return [...base,...(profiles[profile]??profiles.document),{key:"status",label:"Status",kind:"select",options:["Draft","Active","Pending","Approved","Completed","On Hold","Rejected","Cancelled","Inactive","Archived"]}];}
+export function fieldsFor(profile:string,submoduleId=""):FieldSpec[]{
+ const merged=[...base,...(profiles[profile]??profiles.document),...(submoduleFields[submoduleId]??[])];
+ const unique=new Map<string,FieldSpec>();
+ for(const field of merged) unique.set(field.key,field);
+ unique.set("status",{key:"status",label:"Status",kind:"select",options:["Draft","Active","Pending","Approved","Completed","On Hold","Rejected","Cancelled","Inactive","Archived"]});
+ return [...unique.values()];
+}
 export function submodulesFor(module:ModuleItem):SubmoduleSpec[]{return moduleSubmodules[module.id]??[sub("general","General Register","document")];}

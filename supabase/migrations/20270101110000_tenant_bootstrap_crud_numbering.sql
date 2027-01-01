@@ -1,3 +1,4 @@
+create unique index if not exists companies_tenant_id_id_uidx on public.companies(tenant_id,id);
 create table if not exists public.business_records (
  id uuid primary key default gen_random_uuid(),
  tenant_id uuid not null references public.tenants(id) on delete cascade,

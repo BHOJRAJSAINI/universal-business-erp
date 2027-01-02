@@ -32,7 +32,8 @@ export function CrmWorkspace() {
   const [followLead,setFollowLead]=useState<Lead|null>(null);
   const [followups,setFollowups]=useState<FollowUp[]>([]);
   const [followLoading,setFollowLoading]=useState(false);
-  const [followSaving,setFollowSaving]=useState(false);\n  const [whatsAppSending,setWhatsAppSending]=useState(false);\n  const [whatsAppNotice,setWhatsAppNotice]=useState("");
+  const [followSaving,setFollowSaving]=useState(false);
+  const [whatsAppSending,setWhatsAppSending]=useState(false);\n  const [whatsAppNotice,setWhatsAppNotice]=useState("");
   const [followError,setFollowError]=useState("");
   const [followForm,setFollowForm]=useState({activity_type:"Call",subject:"",due_date:new Date().toISOString().slice(0,10),due_time:"",owner:"",outcome:"Pending",next_action:"",next_followup_date:"",status:"Scheduled",notes:""});
 

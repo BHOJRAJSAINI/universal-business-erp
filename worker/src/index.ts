@@ -23,7 +23,7 @@ if(companyMatch){
   const memberships=await mr.json() as Array<{id:string}>;if(!memberships.length)return applyCors(request,errorResponse("COMPANY_ACCESS_DENIED","You are not an active member of this company tenant.",id,403),env);
   const tableUrl=new URL("/rest/v1/company_integrations",env.SUPABASE_URL!);tableUrl.searchParams.set("select","provider,enabled,encrypted_credentials,updated_at");tableUrl.searchParams.set("company_id",`eq.${companyId}`);tableUrl.searchParams.set("tenant_id",`eq.${company.tenant_id}`);tableUrl.searchParams.set("provider","eq.maytapi");tableUrl.searchParams.set("limit","1");
   const readConfig=async()=>{const response=await fetch(tableUrl,{headers,signal:AbortSignal.timeout(8000)});if(!response.ok)throw new Error("Integration settings could not be be read. Check company permissions.");const rows=await response.json() as Array<{enabled:boolean;encrypted_credentials:{iv:string;ciphertext:string}}>;return rows[0]??null;};
-  if(request.method==="GET"&&!isSend){const cfg=await readConfig();return applyCors(request,json({provider:"maytapi",companyId,enabled:!!cfg?.enabled,configured:!!cfg?.encrypted_credentials?.ciphertext,checks:{productId:!!cfg?.encrypted_credentials?.ciphertext,phoneId:!!cfg?.encrypted_credentials?.ciphertext,apiToken:!!cfg?.encrypted_credentials?.ciphertext},requestId:id}),200,{}),env);}
+  if(request.method==="GET"&&!isSend){const cfg=await readConfig();return applyCors(request,json({provider:"maytapi",companyId,enabled:!!cfg?.enabled,configured:!!cfg?.encrypted_credentials?.ciphertext,checks:{productId:!!cfg?.encrypted_credentials?.ciphertext,phoneId:!!cfg?.encrypted_credentials?.ciphertext,apiToken:!!cfg?.encrypted_credentials?.ciphertext},requestId:id}),env);}
   if(request.method==="PUT"&&!isSend){
    if(!env.MAYTAPI_ENCRYPTION_KEY)return applyCors(request,errorResponse("ENCRYPTION_NOT_CONFIGURED","Worker secret MAYTAPI_ENCRYPTION_KEY is required before saving company credentials.",id,503),env);
    const input=await request.json() as {enabled?:boolean;productId?:string;phoneId?:string;apiToken?:string};
@@ -36,7 +36,7 @@ if(companyMatch){
    const saveUrl=new URL("/rest/v1/company_integrations",env.SUPABASE_URL!);saveUrl.searchParams.set("on_conflict","company_id,provider");
    const saved=await fetch(saveUrl,{method:"POST",headers:{...headers,"content-type":"application/json",Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(payload),signal:AbortSignal.timeout(8000)});
    if(!saved.ok)return applyCors(request,errorResponse("INTEGRATION_SAVE_FAILED","Unable to save settings. Verify Settings permission and database migration.",id,403),env);
-   return applyCors(request,json({success:true,provider:"maytapi",companyId,enabled:input.enabled,configured:true,requestId:id}),200,{}),env);
+   return applyCors(request,json({success:true,provider:"maytapi",companyId,enabled:input.enabled,configured:true,requestId:id}),env);
   }
   if(request.method==="POST"&&isSend){
    const input=await request.json() as {lead_id?:string;message?:string};const leadId=input.lead_id??"",message=typeof input.message==="string"?input.message.trim():"";
@@ -54,7 +54,7 @@ if(companyMatch){
    const sendUrl=`https://api.maytapi.com/api/${encodeURIComponent(credentials.productId)}/${encodeURIComponent(credentials.phoneId)}/sendMessage`;
    const response=await fetch(sendUrl,{method:"POST",headers:{"x-maytapi-key":credentials.apiToken,"content-type":"application/json",accept:"application/json"},body:JSON.stringify({to_number:phone,type:"text",message}),signal:AbortSignal.timeout(15000)});
    const result=await response.json().catch(()=>({})) as {success?:boolean;data?:{msgId?:string}};if(!response.ok||result.success===false)return applyCors(request,errorResponse("WHATSAPP_SEND_FAILED","Maytapi rejected the message. Check this company's connection.",id,502),env);
-   return applyCors(request,json({success:true,provider:"maytapi",companyId,messageId:result.data?.msgId??null,requestId:id}),200,{}),env);
+   return applyCors(request,json({success:true,provider:"maytapi",companyId,messageId:result.data?.msgId??null,requestId:id}),env);
   }
  }catch(error){const message=error instanceof Error?error.message:"WhatsApp integration request failed";return applyCors(request,errorResponse("WHATSAPP_REQUEST_FAILED",message,id,400),env);}
 }

@@ -4,7 +4,10 @@ export interface Env {
   SUPABASE_URL?: string;
   SUPABASE_PUBLISHABLE_KEY?: string;
   CORS_ORIGINS?: string;
-  MAYTAPI_PRODUCT_ID?: string;\n  MAYTAPI_PHONE_ID?: string;\n  MAYTAPI_TOKEN?: string;
+  MAYTAPI_PRODUCT_ID?: string;
+  MAYTAPI_PHONE_ID?: string;
+  MAYTAPI_TOKEN?: string;
+  MAYTAPI_ENCRYPTION_KEY?: string;
   R2_DOCUMENTS?: R2BucketBinding;
   NOTIFICATION_QUEUE?: QueueBinding;
   AUDIT_QUEUE?: QueueBinding;

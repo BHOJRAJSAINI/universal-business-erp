@@ -14,6 +14,7 @@ import { DashboardOverview } from "./components/DashboardOverview";
 import { useAuth } from "./auth/AuthProvider";
 import { supabase } from "./lib/supabase";
 import { WhatsAppIntegrationSettings } from "./components/WhatsAppIntegrationSettings";
+import { GmailIntegrationSettings } from "./components/GmailIntegrationSettings";
 
 const iconMap: Record<string, LucideIcon> = { LayoutDashboard, Building2, Boxes };
 type WorkspaceLabel={company:string;branch:string};
@@ -81,7 +82,7 @@ export default function App() {
           <div className="welcome-row"><div><div className="eyebrow"><span className="live-dot"/> BUSINESS OVERVIEW</div><h1>{active === "dashboard" ? `Welcome, ${displayName.split("@")[0]}` : selected.name}</h1><p>{active === "dashboard" ? "Live operational data from your selected business workspace." : selected.description}</p></div>
             <div className="welcome-actions"><button className="button button-primary" onClick={() => setActive("masters")}><Plus size={17}/> Quick create</button></div>
           </div>
-          {active==="dashboard"?<DashboardOverview onNavigate={setActive}/>:active==="company"?<CompanyManagement/>:active==="masters"?<MasterManagement/>:active==="crm"?<CrmWorkspace/>:active==="sales"?<SalesTransactionWorkspace module={selected}/>:active==="purchase"?<PurchaseProcurementWorkspace module={selected}/>:active==="admin"?<WhatsAppIntegrationSettings/>:<ModuleCatalogWorkspace module={selected}/>}
+          {active==="dashboard"?<DashboardOverview onNavigate={setActive}/>:active==="company"?<CompanyManagement/>:active==="masters"?<MasterManagement/>:active==="crm"?<CrmWorkspace/>:active==="sales"?<SalesTransactionWorkspace module={selected}/>:active==="purchase"?<PurchaseProcurementWorkspace module={selected}/>:active==="admin"?<><GmailIntegrationSettings/><WhatsAppIntegrationSettings/></>:<ModuleCatalogWorkspace module={selected}/>}
           <footer className="footer"><span>© 2027 Universal Business ERP</span><span>Supabase-connected workspace <span className="footer-dot">•</span> v0.2.0</span></footer>
         </div>
       </main>

@@ -7,7 +7,7 @@ compatibility_date = "2026-12-31"
 SUPABASE_URL = "https://rtpjqblsobbvqtrbhxtz.supabase.co"
 SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Nk2lP6wS8LTdhmRKqyRW5w_LBIWNKL6"
 CORS_ORIGINS = "https://universal-business-erp.pages.dev,https://universal-business-erp-three.vercel.app,https://universal-business-erp-git-feat-supabase-platfor-79579b-dasha16.vercel.app,https://universal-business-erp-9ekahj00c-dasha16.vercel.app"
-# MAYTAPI_ENCRYPTION_KEY remains a Cloudflare Worker Secret; never put it in this file.
+# Gmail OAuth callback and frontend origin are public configuration values.\nGOOGLE_OAUTH_REDIRECT_URI = "https://universal-business-erp-api.bhojrajsaini29.workers.dev/v1/integrations/google/gmail/callback"\nFRONTEND_URL = "https://universal-business-erp.pages.dev"\n# MAYTAPI_ENCRYPTION_KEY and all Gmail OAuth/service credentials remain Worker Secrets; never put them in this file.
 # Set CORS_ORIGINS to the exact deployed frontend origins.
 # Do not put database passwords, Supabase secret keys, or service-role keys in this file.
 # R2 and Queue bindings will be added after those resources are provisioned and tested.

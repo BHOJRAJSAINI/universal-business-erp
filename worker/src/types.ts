@@ -3,7 +3,8 @@ export interface QueueBinding { send(body: unknown): Promise<void>; }
 export interface Env {
   SUPABASE_URL?: string;
   SUPABASE_PUBLISHABLE_KEY?: string;
-  CORS_ORIGINS?: string;\n  MAYTAPI_PRODUCT_ID?: string;\n  MAYTAPI_PHONE_ID?: string;\n  MAYTAPI_TOKEN?: string;
+  CORS_ORIGINS?: string;
+  MAYTAPI_PRODUCT_ID?: string;\n  MAYTAPI_PHONE_ID?: string;\n  MAYTAPI_TOKEN?: string;
   R2_DOCUMENTS?: R2BucketBinding;
   NOTIFICATION_QUEUE?: QueueBinding;
   AUDIT_QUEUE?: QueueBinding;

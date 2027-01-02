@@ -2,8 +2,12 @@ name = "universal-business-erp-api"
 main = "src/index.ts"
 compatibility_date = "2026-12-31"
 
-# Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY as Worker variables.
-# Set MAYTAPI_ENCRYPTION_KEY as a 32-byte base64 secret (already provisioned in Cloudflare).
+# These public configuration values are deployed with the Worker.
+[vars]
+SUPABASE_URL = "https://rtpjqblsobbvqtrbhxtz.supabase.co"
+SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Nk2lP6wS8LTdhmRKqyRW5w_LBIWNKL6"
+CORS_ORIGINS = "https://universal-business-erp.pages.dev,https://universal-business-erp-three.vercel.app,https://universal-business-erp-git-feat-supabase-platfor-79579b-dasha16.vercel.app,https://universal-business-erp-9ekahj00c-dasha16.vercel.app"
+# MAYTAPI_ENCRYPTION_KEY remains a Cloudflare Worker Secret; never put it in this file.
 # Set CORS_ORIGINS to the exact deployed frontend origins.
 # Do not put database passwords, Supabase secret keys, or service-role keys in this file.
 # R2 and Queue bindings will be added after those resources are provisioned and tested.

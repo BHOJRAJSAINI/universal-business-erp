@@ -13,6 +13,7 @@ import { PurchaseProcurementWorkspace } from "./components/PurchaseProcurementWo
 import { DashboardOverview } from "./components/DashboardOverview";
 import { useAuth } from "./auth/AuthProvider";
 import { supabase } from "./lib/supabase";
+import { WhatsAppIntegrationSettings } from "./components/WhatsAppIntegrationSettings";
 
 const iconMap: Record<string, LucideIcon> = { LayoutDashboard, Building2, Boxes };
 type WorkspaceLabel={company:string;branch:string};
@@ -67,7 +68,7 @@ export default function App() {
         </nav>
         <div className="sidebar-bottom">
           <button className="nav-item"><CircleHelp size={17}/><span>Help & Support</span></button>
-          <button className="nav-item"><Settings size={17}/><span>Preferences</span></button>
+          <button className={`nav-item ${active === "admin" ? "active" : ""}`} onClick={() => {setActive("admin");setSidebarOpen(false)}}><Settings size={17}/><span>Settings</span></button>
           <div className="profile-row"><div className="profile-avatar">{displayName.slice(0,2).toUpperCase()}</div><div className="profile-meta"><strong>{displayName}</strong><small>Authenticated account</small></div><button className="profile-logout" onClick={() => void logOut()} title="Sign out">Sign out</button></div>
         </div>
       </aside>
@@ -80,7 +81,7 @@ export default function App() {
           <div className="welcome-row"><div><div className="eyebrow"><span className="live-dot"/> BUSINESS OVERVIEW</div><h1>{active === "dashboard" ? `Welcome, ${displayName.split("@")[0]}` : selected.name}</h1><p>{active === "dashboard" ? "Live operational data from your selected business workspace." : selected.description}</p></div>
             <div className="welcome-actions"><button className="button button-primary" onClick={() => setActive("masters")}><Plus size={17}/> Quick create</button></div>
           </div>
-          {active==="dashboard"?<DashboardOverview onNavigate={setActive}/>:active==="company"?<CompanyManagement/>:active==="masters"?<MasterManagement/>:active==="crm"?<CrmWorkspace/>:active==="sales"?<SalesTransactionWorkspace module={selected}/>:active==="purchase"?<PurchaseProcurementWorkspace module={selected}/>:<ModuleCatalogWorkspace module={selected}/>}
+          {active==="dashboard"?<DashboardOverview onNavigate={setActive}/>:active==="company"?<CompanyManagement/>:active==="masters"?<MasterManagement/>:active==="crm"?<CrmWorkspace/>:active==="sales"?<SalesTransactionWorkspace module={selected}/>:active==="purchase"?<PurchaseProcurementWorkspace module={selected}/>:active==="admin"?<WhatsAppIntegrationSettings/>:<ModuleCatalogWorkspace module={selected}/>}
           <footer className="footer"><span>© 2027 Universal Business ERP</span><span>Supabase-connected workspace <span className="footer-dot">•</span> v0.2.0</span></footer>
         </div>
       </main>

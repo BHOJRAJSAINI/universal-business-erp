@@ -3,7 +3,8 @@ import {AtSign,Building2,CheckCircle2,CircleAlert,ExternalLink,Mail,RefreshCw,Sa
 import {supabase} from "../lib/supabase";
 type Company={id:string;display_name:string;tenant_id:string};
 type GmailSettings={senderName?:string;senderEmail?:string;replyTo?:string;signature?:string;notifications?:{crmFollowups?:boolean;sales?:boolean;purchase?:boolean;hr?:boolean}};
-type GmailStatus={configured:boolean;enabled:boolean;connectedEmail:string|null;settings:GmailSettings};\ntype GmailLog={id:string;recipient_email:string;subject:string;status:"sent"|"failed";created_at:string;error_message?:string|null};
+type GmailStatus={configured:boolean;enabled:boolean;connectedEmail:string|null;settings:GmailSettings};
+type GmailLog={id:string;recipient_email:string;subject:string;status:"sent"|"failed";created_at:string;error_message?:string|null};
 const apiBase=(import.meta.env as Record<string,string|undefined>).VITE_ERP_API_BASE_URL;
 export function GmailIntegrationSettings(){const[companies,setCompanies]=useState<Company[]>([]),[companyId,setCompanyId]=useState(()=>new URLSearchParams(window.location.search).get("company")??""),[status,setStatus]=useState<GmailStatus|null>(null),[loading,setLoading]=useState(false),[saving,setSaving]=useState(false),[connecting,setConnecting]=useState(false),[testing,setTesting]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[logs,setLogs]=useState<GmailLog[]>([]);
  const[senderName,setSenderName]=useState(""),[replyTo,setReplyTo]=useState(""),[signature,setSignature]=useState(""),[enabled,setEnabled]=useState(false),[crmFollowups,setCrmFollowups]=useState(false),[sales,setSales]=useState(false),[purchase,setPurchase]=useState(false),[hr,setHr]=useState(false),[testTo,setTestTo]=useState(""),[testSubject,setTestSubject]=useState("Universal Business ERP – Gmail test"),[testBody,setTestBody]=useState("This is a test email sent from your company's Gmail integration.");
